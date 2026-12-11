@@ -1,5 +1,13 @@
 # Plan: portada Astro «de qué se trata Hefesto» (tesis, ecosistema, confianza) con animación progresiva
 
+## Correcciones 11-dic
+
+- Nuevo «Paso 0»: rebasar la rama del worktree sobre el `develop` actual (entraron la #65, cookie `hf-tema`/`data-hf-theme`, y la #71, dependencias de Astro) antes de la Tarea 1; el lock de `frontend-astro` se regenera con `npm install`, nunca a mano.
+- Líneas del diagnóstico re-verificadas en `develop` (92704f5, 11-dic): `sitio.ts:30-50` (`aplicarTema`), `sitio.js:84` (emite `hefesto:tema`), `forja.js:214,328` y `package.json:31,35` siguen donde el plan dice; la forja lee `data-tema`, no `data-hf-theme`, así que la #65 no cambia el contrato.
+- La forja encendida tiene lugar de prueba definido: la e2e de la forja corre en un `describe` propio con Chromium y WebGL por software (SwiftShader); si aun así no hay WebGL, queda PENDIENTE DE CONFIRMAR la decisión de César (CI de GitHub para el Astro, que hoy no existe, o aceptarlo por escrito).
+- Nuevo paso del release: en modo `live`, las claves `corporativo.*` solo llegan a producción si se corre `SiteContentSeeder` (los workflows `desplegar.yml`/`migrar.yml` solo migran, verificado). Lo hace quien publica, no el constructor.
+- Las frases que son promesas públicas de operación (revisión antes de publicar, registro de cada acción, islas propias, datos mínimos) quedan marcadas para que César las valide junto con D7 antes de publicar; el build no se detiene por eso.
+
 Sub-plan 2 de 4 del plan bloqueado `hefesto-portada-ingreso` (ronda 6). César aprobó partirlo (brief del 11-dic).
 Orden: `portada-marca-textos` (se construye antes que este) → **`portada-astro-tesis`** → `portada-sitemap-canonical` → `portada-redirecciones-301`.
 Recoge las correcciones 7 y 10 de la ronda 6. Las Tareas 1 a 3 de abajo son las Tareas 1 a 3 del plan original, con estos cambios:
@@ -36,6 +44,8 @@ Solo para `tools/dev/test-aislado.sh` (Pest en `docker run --rm` con base propia
 19. `Cabecera.astro:92` y `:101` tienen el CTA «Conversemos» a `ruta('estudio')`; el menú móvil está en `:94-108`. `Pie.astro:34-51` pinta `pie.ley`, `pie.persona`, `pie.servicios`, `pie.derechos` y `pie.lema`. `dist.test.ts:83` busca claves crudas solo en `(?:hero|nav|pie|planes|paginas|consulta|meta)`. `dist.test.ts:154-157` usa `seccion(es, 'proyectos')`; `:193-214` prueba páginas interiores.
 20. `forja.js:214,328` escuchan `hefesto:tema` en `window`; el portal lo emite en `window` (`resources/js/sitio.js:84`).
 16. En modo `live` el Astro lee los textos de `/api/v1/publico` (la base que llena `SiteContentSeeder`). `frontend-astro/src/scripts/sitio.ts:30-50` (`aplicarTema`) no emite `hefesto:tema`, que `forja.js` escucha para cambiar de color.
+21. (11-dic) Verificado en `develop` 92704f5, ya con la #65 y la #71: las líneas citadas en 4, 16, 19 y 20 siguen en su lugar. La #65 hace que Laravel escriba `data-hf-theme` en el `<html>` desde la cookie `hf-tema` (`app/Support/Tema/TemaDelAnfitrion.php`); el Astro no la usa, y `forja.js:41-42` decide el color con `document.documentElement.dataset.tema`, que es lo que pone `aplicarTema` del Astro. El contrato de tema de este plan no cambia. La rama del worktree puede estar atrasada: por eso el Paso 0.
+22. (11-dic) Ningún workflow de `.github/workflows/` corre `frontend-astro` (ni Vitest ni Playwright): la CI de GitHub hoy solo corre las e2e del portal (`e2e/`). `desplegar.yml` y `migrar.yml` corren `migrate`, nunca `db:seed`.
 
 ## Patrones de diseño (Refactoring Guru)
 
@@ -61,6 +71,13 @@ Solo para `tools/dev/test-aislado.sh` (Pest en `docker run --rm` con base propia
   - Un test de una página retirada se convierte en test de su 301 (Tarea 4), no se borra.
   - Solo se borran los archivos de test que la tarea nombra.
 
+
+## Paso 0: rebasar sobre el develop actual (antes de la Tarea 1)
+
+- En el worktree, con el árbol limpio: `git fetch origin && git rebase origin/develop`. Si hay conflictos, `git rebase --abort`, se anota en `bloqueo.md` qué archivos chocan y no se sigue (no se resuelven conflictos a ciegas).
+- Después del rebase se vuelve a comprobar, con `grep -n`, que las líneas citadas en el Diagnóstico (puntos 4, 16, 19 y 20) siguen apuntando a lo mismo. Si alguna se corrió, se ubica por su contenido y se anota la línea nueva en el commit de la tarea que la toca; si el contenido ya no existe, `bloqueo.md`.
+- `frontend-astro/package-lock.json` (la #71 lo cambió): en la Tarea 3 se regenera con `npm install three@0.186.1 motion@^13.2.0` sobre el lock ya rebasado; nunca se edita ni se fusiona a mano.
+- Registro: `bash $S/verificar.sh portada-astro-tesis 0 'git merge-base --is-ancestor origin/develop HEAD'`.
 
 ## Tarea 1: textos de la portada corporativa en la fuente única
 
@@ -118,6 +135,8 @@ Textos en español, literales. Todas las claves llevan el prefijo `corporativo.`
 
 Reglas de los textos:
 - No se promete nada que la política de privacidad no diga: ningún «según la Ley 21.719» ni lista de derechos. La mención legal la valida César (D7 de la spec).
+- Promesas públicas de operación: `que_es_texto` («lo revisamos antes de publicarlo», «lo podemos auditar y responder por él»), `tesis_seguridad_texto` («revisión de cada cambio antes de publicarlo»), `tesis_gobernanza_texto` («Cada acción queda registrada»), `paso_islas_texto` («Cada sistema corre aislado en servidores que administramos») y `paso_datos_texto` («Pedimos lo mínimo necesario…»), en los dos idiomas. Se construyen con estos textos, pero no se publican hasta que César los valide junto con D7.
+  PENDIENTE DE CONFIRMAR: César valida (o reescribe) esas cinco claves antes del release. Si cambia alguna, se edita `lang/{es,en}/sitio.php`, se regeneran los fixtures y se ajusta la aserción literal de `usa los textos aprobados en español` si toca `tesis_gobernanza_texto`.
 - En inglés van las mismas claves traducidas, sin primera persona singular (`tests/voz.test.ts`).
 - «Next-IA», «Next-IA Sitios», «Hefesto», «Cloudflare» y «Turnstile» no se traducen.
 - `paso_datos_texto` en inglés: «We ask for the minimum needed, for a stated purpose. The details are in our privacy policy.»
@@ -567,6 +586,8 @@ Capturas (de «Verificación de interfaz» del plan original): en `frontend-astr
    - Con WebGL: antes de la segunda `boundingBox`, `await expect(page.locator('#forge-scene')).toHaveClass(/is-ready/, { timeout: 8000 })`; el resto de aserciones igual.
    - Sin WebGL: asevera `not.toHaveClass(/is-ready/)` y que `img.scene-fallback` está visible; conserva las aserciones de tamaño, CLS y desborde; y agrega `test.info().annotations.push({ type: 'pendiente', description: 'forja sin WebGL' })`.
    - Si la corrida del entorno trae esa anotación (el Playwright del Xeon suele no tener WebGL), el constructor anota `PENDIENTE: forja sin WebGL` en `bloqueo.md`. No cuenta como prueba de la forja encendida.
+   - **Dónde se prueba la forja encendida (11-dic).** Esta prueba va sola en `test.describe('portada: forja', () => { test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } }); … })` dentro de `e2e/sitio.e2e.ts`: Chromium con WebGL por software (SwiftShader, que trae el propio Chromium de Playwright), en un worker aparte, sin tocar `playwright.config.ts` ni las demás pruebas. El título sigue empezando por «portada: », así que entra en el grep de la Tarea 3. Si con eso la prueba detecta WebGL, la rama «con WebGL» es la que se registra como prueba de la forja encendida.
+   - PENDIENTE DE CONFIRMAR: si aun con SwiftShader el Xeon no da WebGL, César decide entre (a) un job de GitHub Actions para `frontend-astro` (hoy ningún workflow lo corre; sería otro plan) o (b) aceptar por escrito que la forja encendida no se prueba en automático y se revisa a mano en el preview. Mientras no decida, la forja encendida queda como `PENDIENTE` en el reporte, nunca como verde.
 3. **Marca en toda la página.** El `it` de `portada-corporativa.test.ts` con `not.toMatch(/hefesto studio/iu)` ya puede quedar verde: `pie.derechos` y la marca del pie y la cabecera cambiaron en `portada-marca-textos`. Si aún apareciera «Hefesto Studio» en `/`, viene de un componente viejo que la portada ya no debe incluir.
 4. **Tests existentes del Astro: permiso explícito.** Además de los cambios de `dist.test.ts` listados en la Tarea 2, se permite en `frontend-astro/e2e/sitio.e2e.ts` SOLO `:80-96`: la cabecera de escritorio pasa a 4 enlaces (`#hefesto`, `#lineas`, `#confianza` e ingresar) y ninguno se parte en dos líneas. Si una prueba existente de `frontend-astro/tests/*` o `frontend-astro/e2e/*` asevera un enlace de la cabecera o del pie que esta tarea quita (`/plataforma`, «Conversemos», `pie.ley|persona|servicios|lema`), se cambia SOLO esa aserción al enlace nuevo equivalente; se lista cada cambio en el commit. Las pruebas que visitan directamente páginas comerciales siguen igual (las páginas aún existen).
 5. **Ninguna regla del plan original sobre Blade aplica aquí.** La portada Blade (`/` en Laravel) no se toca en este sub-plan.
@@ -580,6 +601,12 @@ Capturas (de «Verificación de interfaz» del plan original): en `frontend-astr
 - `bash $S/verificar.sh portada-astro-tesis final 'red-team-fuzzer .'`
 - `bash $S/verificar.sh portada-astro-tesis final 'universal-pattern-detector --with-semgrep .'`
 - Al terminar: `git checkout -- resources/js/consola/types/typescript-transformer-manifest.json` si cambió. Nada de push.
+
+## Paso del release (no lo hace el constructor)
+
+- En modo `live` el Astro lee `/api/v1/publico`, que sale de `site_contents`. Las claves `corporativo.*` nuevas solo existen ahí si, después de desplegar el portal, se corre `php artisan db:seed --class=SiteContentSeeder --force` en producción. Es idempotente (`firstOrNew`: solo crea las filas que faltan y no pisa lo editado en el panel). Los workflows de despliegue no lo corren (solo `migrate`), así que va como paso explícito del release, antes de publicar el Astro en `live`.
+- Antes de ese release, César valida las promesas públicas de la Tarea 1 junto con D7 (ver el PENDIENTE DE CONFIRMAR de la Tarea 1).
+- Si se publica el Astro sin sembrar, la portada mostraría claves crudas: `dist.test.ts:83` solo lo detecta en modo `mock`.
 
 ## Fuera de alcance
 

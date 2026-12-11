@@ -1,16 +1,45 @@
 # Plan: correcciones del kit al armar el design system (laravel-muni-ui)
 
+## Correcciones 11-dic
+
+- La base pasa de `f4a29ea` al `origin/develop` actual, que ya trae `laravel-muni-ui` #62 (catálogo regenerado con
+  alpinejs 3.17.6) y #63 («limpiar datos internos del repo público»), ambos fusionados el 11-dic.
+- Tarea 0 nueva: sobre la base nueva se vuelven a medir la línea base de Pest, el catálogo regenerado (diff vacío)
+  y la lista roja del detector de correos, antes de tocar nada.
+- Tarea 1: el rojo esperado pasa a ser el subconjunto de las 13 entradas que siga vivo tras #63. Si #63 ya quitó
+  el correo o el nombre real de una línea, ese reemplazo se omite. Si queda vacía, la tarea solo agrega el test.
+- Las cifras y líneas medidas sobre `f4a29ea` (la línea base `1586 passed` y los `archivo:línea`) se ubican por
+  contenido y no por número. Si una ancla no existe, el constructor se detiene.
+- Regla de repo público: el nombre y el correo de la persona del diagnóstico no van en commits, CHANGELOG, PR ni en
+  nada de `.superpowers/` que se versione.
+- Cierre: el informe deja explícito que limpiar el historial de git y elegir la paleta (kit frente a
+  `informe-graneros`) son decisiones de César que no bloquean este plan.
+
 - Repo: `Graneros-Municipalidad/laravel-muni-ui` (Municipalidad de Graneros; `muni-graneros/laravel-muni-ui` redirige
-  ahí). Worktree `~/ai-worktrees/muni-ui-correcciones`, rama `bugfix/muni-ui-correcciones` desde `origin/develop`
-  @ `f4a29ea`. Slug `muni-ui-correcciones`. `S=~/.claude/skills/minimax-con-arquitecto-claude/scripts`.
-- Dependencias ya instaladas en el worktree (`composer install`, `npm ci`). Línea base medida por el arquitecto:
-  `vendor/bin/pest` → `28 skipped, 1586 passed`.
+  ahí). Worktree `~/ai-worktrees/muni-ui-correcciones`, rama `bugfix/muni-ui-correcciones`. La rama no tiene
+  commits propios (el plan nunca corrió): antes de sellar, el arquitecto la rehace desde el `origin/develop` actual,
+  posterior a #62 y #63. **PENDIENTE DE CONFIRMAR: el SHA de esa base** (`<BASE>` en este plan; reemplaza a
+  `f4a29ea`, que queda solo como referencia de las mediciones del diagnóstico). Slug `muni-ui-correcciones`.
+  `S=~/.claude/skills/minimax-con-arquitecto-claude/scripts`.
+- Dependencias ya instaladas en el worktree (`composer install`, `npm ci`, también `npm ci --prefix demo/catalogo`).
+  Si #62 cambió `package-lock.json` de `demo/catalogo`, el arquitecto vuelve a correr `npm ci --prefix demo/catalogo`
+  al rehacer la rama. Línea base: la mide la Tarea 0 sobre `<BASE>`. Sobre `f4a29ea` era
+  `vendor/bin/pest` → `28 skipped, 1586 passed`, y ya no vale como cifra exigida.
 - Alcance del constructor: código + commit local por tarea. **Nada de push, PR, merge, tag ni release.**
   Docker: no se usa.
+- **Repo público.** El nombre y el correo de la persona que cita el diagnóstico solo aparecen en este plan. No se escriben en mensajes de commit, `CHANGELOG.md`, comentarios de código, tests nuevos, el
+  informe de cierre ni la descripción del PR. Ahí se dice «correo real de un funcionario» y nada más. Nada de
+  `.superpowers/` entra en un commit (`git commit --only` con las rutas de cada tarea, nunca `git add -A`).
+- Los `archivo:línea` del diagnóstico se midieron sobre `f4a29ea`. Tras el rebase se ubican por el texto citado,
+  no por el número. Si el texto citado no aparece en ninguna línea del archivo, detente y repórtalo.
 - Paquete 0.x consumido por nueve sistemas: todo cambio es **aditivo** (DESIGN §10). Ninguna prop ni token se
   renombra ni se borra.
 
 ## Diagnóstico
+
+Medido por el arquitecto sobre `f4a29ea`. Después se fusionaron #62 (cambia `demo/catalogo.html`) y #63 (limpia
+datos internos del repo público). Puede que #63 ya haya quitado el correo, el nombre o parte de ellos. La Tarea 0
+vuelve a medir todo sobre `<BASE>`, y las Tareas 1 a 4 usan esa medición.
 
 ### 1. Correo real en la demo
 
@@ -41,6 +70,8 @@
   `npm ci --prefix demo/catalogo`, ya corrido en el worktree) sobre la base `f4a29ea` produce **diff vacío**
   (comprobado: `git diff --exit-code` sale 0): regenerarlo es seguro y es la forma correcta de propagar los cambios
   de `ejemplos/` y de los componentes. (Con un solo argumento, o con los `node_modules` de la raíz, no es el comando de CI: no usar esas variantes.)
+  Esa comprobación es sobre `f4a29ea`. #62 regeneró el catálogo con alpinejs 3.17.6, así que el diff vacío se vuelve
+  a exigir sobre `<BASE>` en la Tarea 0 antes de regenerar nada.
 
 ### 2. Contraste del botón de peligro en hover
 
@@ -81,6 +112,23 @@
 
 - ¿La solución amerita un patrón de diseño? **No.** Son tres arreglos de causa (un literal, un token y dos cadenas
   pasadas a config con valor por omisión); no hay tres variantes ni un acoplamiento probado que lo justifique.
+
+## Tarea 0: re-medición sobre la base nueva (sin cambios de código)
+
+Ningún archivo versionado cambia en esta tarea. Si cualquiera de estos pasos sale distinto de lo esperado, detente
+y repórtalo con la salida: no sigas con la Tarea 1.
+
+1. Base: `git -c core.fsmonitor= rev-parse HEAD` igual a `<BASE>`, `git -c core.fsmonitor= merge-base --is-ancestor f4a29ea HEAD`
+   sale 0 y `git -c core.fsmonitor= status --porcelain` no muestra nada fuera de `.superpowers/`.
+2. Catálogo al día: `bash $S/verificar.sh muni-ui-correcciones 0 'php demo/catalogo/build.php demo/catalogo/node_modules/@alpinejs/focus/dist/cdn.min.js demo/catalogo/node_modules/alpinejs/dist/cdn.min.js && git diff --exit-code --stat demo/catalogo.html'`
+   → exit 0 (diff vacío). Si no sale vacío, detente: regenerar mezclaría cambios ajenos a este plan.
+3. Línea base: `bash $S/verificar.sh muni-ui-correcciones 0 'vendor/bin/pest'` → sin fallas. El total de
+   `passed` y `skipped` que imprima es la **línea base** que usan las Tareas 2, 3 y 4.
+4. Correos y nombre vivos en la base: con el detector de la Tarea 1 todavía sin escribir, lista con
+   `git grep -nE "@(graneros\.cl|correo\.cl|ejemplo\.cl|example\.cl)" -- demo resources` qué entradas de la tabla
+   de 13 del «Rojo esperado» (Tarea 1) siguen presentes, y con
+   `git grep -niE "bugue(n|ñ)o" -- tests demo resources` qué líneas del diagnóstico conservan el nombre. Anota
+   ambas listas en el informe de cierre (sin copiar el nombre ni el correo: archivo y línea bastan).
 
 ## Tarea 1: sin correos reales en `demo/` ni `resources/`
 
@@ -216,7 +264,10 @@ Cambios (reemplazo literal, cada aparición):
   reemplazo literal.
 - En `tests/AjustesDeCuentaTest.php:917` y `tests/GeneraVitrinaTest.php:270`: solo `c.bugueno@graneros.cl` →
   `funcionaria@ejemplo.invalid` (no se tocan los demás correos de `tests/`, fuera del alcance de la prueba).
-- Nombre real en `tests/` (mismo largo para no cambiar mediciones de desborde):
+- Si la Tarea 0 mostró que #63 ya quitó una aparición, ese reemplazo no se hace (no hay nada que reemplazar). Si
+  ya no queda ninguna aparición de la tabla, la tarea solo agrega el test y la regeneración del catálogo.
+- Nombre real en `tests/` (mismo largo para no cambiar mediciones de desborde; solo en las líneas que la Tarea 0
+  mostró con el nombre todavía presente):
   `C. Bugueño` → `M. Sánchez`; `Cesar Bugueño` → `Marta Sánchez`; `20260412Bugueno` → `20260412PerezSo` (`:168`);
   `20260412BuguenoMella` → `20260412PerezSotoVal` (`:443`).
 - `demo/catalogo.html`: **NO** a mano. Se regenera en esta tarea (obligatorio) con
@@ -229,7 +280,10 @@ Verificación:
 
 Aceptación: `git grep -niE "bugue(n|ñ)o" -- . ':!.superpowers' ':!docs/superpowers/plans' | grep -viE 'buguenocesar92'` sin resultados (el nombre de la cuenta de GitHub `buguenocesar92`, pública, se deja). Si aparece algún resultado fuera de las líneas listadas en el diagnóstico, detente y repórtalo; no lo edites.
 
-Rojo esperado, exacto: el arquitecto corrió el mismo detector sobre `f4a29ea` y lista estas 13 entradas (y ninguna más):
+Rojo esperado: el arquitecto corrió el mismo detector sobre `f4a29ea` y listó estas 13 entradas (y ninguna más).
+Sobre `<BASE>` el rojo debe listar **exactamente las de estas 13 que la Tarea 0 encontró vivas**, y ninguna otra.
+Si la Tarea 0 no encontró ninguna, no hay rojo: el test nuevo se registra solo en verde y el informe lo dice
+(«#63 ya había quitado los correos»).
 
 ```
 demo/catalogo.html: ana.soto@example.cl
@@ -385,7 +439,7 @@ it('un botón deshabilitado se distingue y no reacciona al hover', function () {
 Verificación:
 - Rojo: `bash $S/verificar.sh muni-ui-correcciones 2 --rojo 'vendor/bin/pest tests/BotonDePeligroTest.php'`.
 - Verde: `bash $S/verificar.sh muni-ui-correcciones 2 'vendor/bin/pest tests/BotonDePeligroTest.php tests/ContrasteTokensTest.php tests/PlacaDelEscudoTest.php tests/FocoVisibleTest.php tests/CatalogoTest.php tests/ImpresionGanaAlTemaTest.php tests/TemaFilamentTest.php'`
-  y `bash $S/verificar.sh muni-ui-correcciones 2 'vendor/bin/pest'` (suite completa, sin fallas; línea base `28 skipped, 1586 passed` más las nuevas).
+  y `bash $S/verificar.sh muni-ui-correcciones 2 'vendor/bin/pest'` (suite completa, sin fallas; la línea base de la Tarea 0 más las nuevas).
 
 Antes del verde de la suite completa: regenerar el catálogo (`php demo/catalogo/build.php demo/catalogo/node_modules/@alpinejs/focus/dist/cdn.min.js demo/catalogo/node_modules/alpinejs/dist/cdn.min.js`) e incluir `demo/catalogo.html` en el commit.
 
@@ -567,7 +621,7 @@ Commit: `Nombre y escudo del municipio desde config, con Graneros por omisión`.
 Archivos: `demo/catalogo.html`, `CHANGELOG.md`.
 
 1. Regenerar el catálogo una última vez (debe salir sin cambios respecto del commit de la Tarea 3) y revisar el diff
-   ACUMULADO `git diff f4a29ea -- demo/catalogo.html`:
+   ACUMULADO `git diff <BASE> -- demo/catalogo.html`:
    `php demo/catalogo/build.php demo/catalogo/node_modules/@alpinejs/focus/dist/cdn.min.js demo/catalogo/node_modules/alpinejs/dist/cdn.min.js`.
    Aceptación: el diff de `demo/catalogo.html` solo contiene (a) los reemplazos de correo de la Tarea 1, (b) las
    declaraciones `--muni-btn-danger-fg-hover` de `muni-ui.css` (el catálogo incrusta la hoja completa,
@@ -580,14 +634,25 @@ Archivos: `demo/catalogo.html`, `CHANGELOG.md`.
      cambios para quien no la publique); token `--muni-btn-danger-fg-hover`; estilo `.muni-btn:disabled` /
      `[aria-disabled="true"]`.
    - `### Corregido`: contraste del hover del botón de peligro en oscuro (3,76:1 → 5,11:1 en `muni-ui.css`;
-     2,38:1 → 8,08:1 en el panel); demos sin correos reales.
+     2,38:1 → 8,08:1 en el panel); demos sin correos reales. Si la Tarea 1 no reemplazó nada (#63 ya los había
+     quitado), esa frase no va en `### Corregido`; en `### Agregado` va solo «test que rechaza correos fuera de
+     dominios reservados en `demo/` y `resources/`».
+   - Sin el nombre ni el correo de la persona (repo público): «correo real de un funcionario» como mucho.
    - Qué republicar: `php artisan vendor:publish --tag=muni-ui-css --force` (si el sistema copió el CSS) y
      `--tag=muni-ui-filament --force`. Sin republicar, el hover conserva el blanco anterior (respaldo del `var()`).
 3. Commit: `Registro de cambios de las correcciones del kit` (más `demo/catalogo.html` solo si el paso 1 lo cambió).
+4. Informe de cierre (`.superpowers/minimax/muni-ui-correcciones/reporte.md`, no se versiona ni se copia al PR tal
+   cual). Además de lo hecho y medido (incluida la línea base de la Tarea 0 y qué entradas encontró vivas), dice
+   de forma explícita, con estas dos viñetas:
+   - «Historial de git: el correo real sigue en commits anteriores a esta rama (y, si `git grep` lo encuentra, en
+     `docs/superpowers/plans`). Limpiarlo exige reescribir historia y force-push: **decisión de César**, fuera de
+     este plan.»
+   - «Paleta del kit frente a `informe-graneros`: **decisión de César**, pendiente; no bloquea este plan.»
+   El informe nombra archivos y líneas, nunca el nombre ni el correo.
 
 Verificación final (cada una con `bash $S/verificar.sh muni-ui-correcciones final '<cmd>'`):
 - `vendor/bin/pest tests/DemosSinCorreosRealesTest.php tests/BotonDePeligroTest.php tests/MunicipioConfigurableTest.php tests/CatalogoTest.php`
-- `vendor/bin/pest` (suite completa; línea base `28 skipped, 1586 passed`, ninguna falla)
+- `vendor/bin/pest` (suite completa; la línea base de la Tarea 0 más las nuevas, ninguna falla)
 - `vendor/bin/phpstan analyse --no-progress --memory-limit=1G`
 - `vendor/bin/pint --test config src tests/DemosSinCorreosRealesTest.php tests/BotonDePeligroTest.php tests/MunicipioConfigurableTest.php`
 - `! (git grep -niE "bugue(n|ñ)o" -- . ':!.superpowers' ':!docs/superpowers/plans' | grep -viE 'buguenocesar92')`
@@ -604,8 +669,9 @@ Verificación final (cada una con `bash $S/verificar.sh muni-ui-correcciones fin
     `rojo #C93048`, `gris #9D9D9C`, que tampoco calzan exactos con lima `#adcd60`/oro `#eab02c`/carmín `#ca3048`/
     gris `#9c9b9b` del kit).
   - Pregunta: ¿cuál es el teal y el naranjo oficiales (el del kit o el de los informes), y se alinea el otro lado?
+  - **No bloquea este plan**: ninguna tarea toca la paleta, y se cierra sin esa respuesta.
 - **Historial de git:** el correo real sigue en commits anteriores. Limpiarlo exige reescribir historia (force-push
-  sobre ramas compartidas); lo decide César.
+  sobre ramas compartidas); lo decide César. Queda explícito en el informe de cierre (Tarea 4, paso 4).
 - Siguen fijos: `gob-footer`, el `home` de `gob-bar`, el `system` por omisión de `auth-shell` (`:4`) y `error-page` (`:7`), el «GRA» de `topbar` (`:33`) y `auth-shell` (prop `logo`, `:6`) y `$municipio` de `plantilla-pantalla` (`:133`). `gob-footer` trae además dirección y correo de Graneros; el `home` de `gob-bar` ya es prop.
 - Correos de ejemplo en `tests/` distintos de `c.bugueno@…` (p. ej. `ana@ejemplo.cl`): la prueba cubre `demo/` y
   `resources/`.
