@@ -1,0 +1,5 @@
+# Para el arquitecto (no frena el código; todo el plan está construido y commiteado)
+
+1. **PHPStan con `tests/Generador/Traductor/Acciones` sale 1 (228 errores, todos en `tests/`).** El comando literal de las Tareas 3, 4 y 6 incluye esa ruta, pero `phpstan.neon` no analiza `tests/` y las funciones de `apoyo*.php` y las clases emitidas no se resuelven. Pasa igual con `tests/Generador/Traductor/Programas` (76). Sin `tests/`: cero errores en `generador/Traductor/Acciones`, `AccionesEmitter.php` y `Ejecutor.php`. Registrado en `verificacion.txt` (Tarea 6, exit=1) y también la variante sin `tests/` (Tareas 3 y 4, solo queda el aviso heredado de `presets/inertia-react`).
+2. **El origen del POS (`$POS`) no sale limpio:** ` M .gitignore`, `?? middleware.js`, `?? tests/middleware.test.mjs`. No son de este carril (solo se lee ese repositorio). El comando del plan espera salida vacía.
+3. La skill `~/.claude/skills/minimax-con-arquitecto-claude` no es un repo git (el comando de comprobación sale 1, como prevé el plan).

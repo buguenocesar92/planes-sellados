@@ -1,0 +1,27 @@
+Revisión de la implementación de MiniMax frente a [plan.md](file:///home/cesar/.local/state/minimax-arquitecto/hhs-iedge-3ba05508ba3d/iedge/plan.md) y [contratos.md](file:///home/cesar/Dev/worktrees/hhs-iedge/docs/contracts/contratos.md) (Ronda 1 de 4):
+
+### Cumplimiento del plan y criterios de aceptación
+- **Tarea 1 (`voice`)**:
+  - Renombrado de cámaras a `entrada`/`trasera` en los 11 archivos previstos de `services/voice/tests/` y [smoke-docker.sh](file:///home/cesar/Dev/worktrees/hhs-iedge/services/voice/scripts/smoke-docker.sh), preservando zonas y relés.
+  - `wav_duration_ms` en [engine.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/voice/src/sentinel_voice/engine.py#L53-L56), lectura/validación en caché con resíntesis si el WAV está dañado en [cache.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/voice/src/sentinel_voice/cache.py#L36-L62), propagación en [service.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/voice/src/sentinel_voice/service.py#L40-L171) y campo `duration_ms` en el `202` de [api.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/voice/src/sentinel_voice/api.py#L138-L143).
+  - [test_v2_duration.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/voice/tests/test_v2_duration.py) coincide íntegramente con el plan; único ajuste existente en [test_api.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/voice/tests/test_api.py).
+- **Tarea 2 (`agent` — eco y QoS 1)**:
+  - Renombrado en los 6 archivos previstos de `services/agent/tests/`.
+  - `MAX_DURATION_MS = 60_000` y `_duration_ms` (descarta booleanos, floats, strings, `<= 0` y `> 60_000`) en [voice.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/src/sentinel_agent/voice.py#L9-L49), ventana con `duration_ms` y respaldo por caracteres en [playback.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/src/sentinel_agent/playback.py#L27-L34) y `_say` en [session.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/src/sentinel_agent/session.py#L174-L188).
+  - Publicación con `PUBLISH_QOS = 1`, `retain=False` y `PUBLISH_TIMEOUT_S = 2.0` en [mqtt.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/src/sentinel_agent/mqtt.py#L18-L65).
+  - `RecordingMqttClient` en [support.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/tests/support.py#L157-L190), [test_v2_eco_qos.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/tests/test_v2_eco_qos.py) fiel al plan y ajuste esperado en [test_mqtt.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/tests/test_mqtt.py).
+- **Tarea 3 (`agent` — `sentinel/agent/status` `ended`)**:
+  - `TOPIC_STATUS` en [bus.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/src/sentinel_agent/bus.py#L12) y tabla `STATUS_REASONS` + `_publish_ended` de mejor esfuerzo tras `await self._capture.aclose()` y antes de `self._on_end` en [session.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/src/sentinel_agent/session.py#L30-L137).
+  - [test_v2_status.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/agent/tests/test_v2_status.py) coincide con el plan y cubre todos los motivos y fallos de publicación.
+- **Tarea 4 (`bot`)**:
+  - Renombrado en los 7 archivos previstos de `services/bot/tests/`.
+  - `OWNER_TTL_S = 20` y eliminación de `release_floor` en `owner_say` en [speech.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/bot/src/sentinel_bot/speech.py#L8-L25) (manteniendo `CoreClient.release_floor` en [clients.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/bot/src/sentinel_bot/clients.py#L195-L201)).
+  - Campos opcionales `event_id` y `camera` en `AlertUpdate` en [contracts.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/bot/src/sentinel_bot/contracts.py#L53-L58), `clip_caption` en [ui.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/bot/src/sentinel_bot/ui.py#L158-L165) y deduplicación acotada por `self._clips` con respaldo en memoria y respeto al modo `home` en [alerts.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/bot/src/sentinel_bot/alerts.py#L50-L215).
+  - [test_v2_contrato.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/bot/tests/test_v2_contrato.py) fiel al plan y ajustes esperados en [test_speech.py](file:///home/cesar/Dev/worktrees/hhs-iedge/services/bot/tests/test_speech.py).
+
+### Verificación, seguridad y alcance
+- **Evidencia contrastada**: [verificacion.txt](file:///home/cesar/Dev/worktrees/hhs-iedge/.superpowers/minimax/iedge/verificacion.txt) registra TDD rojo/verde por tarea y verificación final limpia (`178 passed` en `voice`, `182 passed` en `agent`, `224 passed` en `bot`, `ruff`/`mypy` sin errores, `red-team-fuzzer` con 0 ALTO / 0 MEDIO, `universal-pattern-detector` sin hallazgos nuevos y sin `.venv` ni cambios sin commitear en `services/`).
+- **Seguridad**: sin secretos en código ni PII/cuerpos en logs nuevos (`status_error` solo registra `camera` y `type(error).__name__`; `speak` solo `text_len` y prefijo SHA-256). `event_id` y `camera` se validan por regex del contrato en `AlertUpdate` y `FrigateClient._download` vuelve a aplicar `EVENT_RE.fullmatch` contra el host fijo de configuración (`Settings.frigate_url`).
+- **Alcance**: según [log.txt](file:///home/cesar/.local/state/minimax-arquitecto/hhs-iedge-3ba05508ba3d/iedge/log.txt) y [diff.patch](file:///home/cesar/.local/state/minimax-arquitecto/hhs-iedge-3ba05508ba3d/iedge/diff.patch), solo se modificaron `services/voice/`, `services/agent/`, `services/bot/` y `.superpowers/minimax/iedge/`.
+
+VEREDICTO: APROBADO

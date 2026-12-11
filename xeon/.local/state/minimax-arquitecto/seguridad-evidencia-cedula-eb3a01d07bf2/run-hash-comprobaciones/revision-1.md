@@ -1,0 +1,6 @@
+1. `app/Console/Commands/ComprobarEvidenciaDeCedula.php:92-93`: `limpiar` imprime el mensaje de cualquier `RuntimeException`. Una `QueryException` también entra en ese `catch` y puede incluir los bindings SQL, incluido el payload cifrado de `verificacion_identidad`, contradiciendo el requisito de no exponer payloads. La corrección esperada es mostrar `getMessage()` únicamente para una excepción de dominio con contenido numérico controlado; cualquier excepción inesperada debe producir un mensaje fijo sin datos internos. Agregar un test que haga lanzar al minimizador una excepción con un payload de prueba y compruebe que no aparece en la salida.
+
+VEREDICTO: CAMBIOS
+1. `app/Console/Commands/ComprobarEvidenciaDeCedula.php:92-93`: `limpiar` imprime el mensaje de cualquier `RuntimeException`. Una `QueryException` también entra en ese `catch` y puede incluir los bindings SQL, incluido el payload cifrado de `verificacion_identidad`, contradiciendo el requisito de no exponer payloads. La corrección esperada es mostrar `getMessage()` únicamente para una excepción de dominio con contenido numérico controlado; cualquier excepción inesperada debe producir un mensaje fijo sin datos internos. Agregar un test que haga lanzar al minimizador una excepción con un payload de prueba y compruebe que no aparece en la salida.
+
+VEREDICTO: CAMBIOS

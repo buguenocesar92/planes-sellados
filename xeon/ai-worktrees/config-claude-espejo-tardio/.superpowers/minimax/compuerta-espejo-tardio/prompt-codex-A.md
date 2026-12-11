@@ -1,0 +1,3 @@
+Eres el constructor del plan sellado `.superpowers/minimax/compuerta-espejo-tardio/plan.md` de este repo. Léelo entero.
+
+FASE A (solo tests). Agrega al final de `skills/minimax-con-arquitecto-claude/tests/comprobar-entrega.bats` los 6 tests «espejo tardío» del bloque del plan, byte a byte. No toques `scripts/`, `SKILL.md` ni otros tests. Corre `bats -f "espejo tardío" skills/minimax-con-arquitecto-claude/tests/comprobar-entrega.bats` e informa cuáles fallan (se espera que fallen los que dependen del código nuevo) y `bats -f "^espejo:" …` (los existentes deben seguir verdes). Sin suite completa, verificar.sh, carga-segura, commits, red, docker, gh, push ni .env. Al terminar imprime `git status --short`, `git diff --stat` y ambas salidas de bats.

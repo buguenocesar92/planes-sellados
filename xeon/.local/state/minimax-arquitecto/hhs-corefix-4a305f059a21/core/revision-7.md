@@ -1,0 +1,17 @@
+Revisión incremental de la ronda 7 sobre `services/core` a partir de [diff-incremental.patch](file:///home/cesar/.local/state/minimax-arquitecto/hhs-core-68f0473d0d65/core/diff-incremental.patch), [log.txt](file:///home/cesar/.local/state/minimax-arquitecto/hhs-core-68f0473d0d65/core/log.txt), [archivos.txt](file:///home/cesar/.local/state/minimax-arquitecto/hhs-core-68f0473d0d65/core/archivos.txt) y [verificacion.txt](file:///home/cesar/Dev/worktrees/hhs-core/.superpowers/minimax/core/verificacion.txt), contrastada con [revision-6.md](file:///home/cesar/.local/state/minimax-arquitecto/hhs-core-68f0473d0d65/core/revision-6.md) y [plan.md](file:///home/cesar/.local/state/minimax-arquitecto/hhs-core-68f0473d0d65/core/plan.md).
+
+### Verificación de los ítems de [revision-6.md](file:///home/cesar/.local/state/minimax-arquitecto/hhs-core-68f0473d0d65/core/revision-6.md)
+
+1. **Normalización de `Message.topic` de `aiomqtt` en el bus MQTT (`bus.py`)**: **Corregido**.
+   - [bus.py](file:///home/cesar/Dev/worktrees/hhs-core/services/core/src/sentinel_core/bus.py#L121-L135) convierte el tema a cadena en `run()` (`await self._entregar(str(mensaje.topic), mensaje.payload)`) y mantiene `_entregar(self, topic: str, payload: Any)`.
+   - [test_correccion.py](file:///home/cesar/Dev/worktrees/hhs-core/services/core/tests/test_correccion.py#L180-L199) incorpora `test_el_bus_entrega_el_tema_real_de_aiomqtt` usando `aiomqtt.Topic("frigate/events")`, sin modificar los archivos de test del plan.
+
+2. **Middleware de seguridad como capa más externa (`app.py`)**: **Corregido**.
+   - [app.py](file:///home/cesar/Dev/worktrees/hhs-core/services/core/src/sentinel_core/app.py#L32-L41) define `AppEndurecida(FastAPI)` sobreescribiendo `build_middleware_stack()` para envolver `super().build_middleware_stack()` con `MiddlewareSeguro` (eliminando `app.add_middleware(MiddlewareSeguro)` de [app.py](file:///home/cesar/Dev/worktrees/hhs-core/services/core/src/sentinel_core/app.py#L85)), quedando por fuera de `ServerErrorMiddleware`.
+   - [test_correccion.py](file:///home/cesar/Dev/worktrees/hhs-core/services/core/tests/test_correccion.py#L202-L218) incorpora `test_el_500_del_servidor_trae_las_cabeceras_de_seguridad`, comprobando `status_code == 500`, `content-security-policy == CSP`, `x-content-type-options == "nosniff"` y `cache-control == "no-store"` con `httpx.ASGITransport(app=app, raise_app_exceptions=False)`.
+
+3. **Evidencia, alcance y seguridad**: **En orden**.
+   - [verificacion.txt](file:///home/cesar/Dev/worktrees/hhs-core/.superpowers/minimax/core/verificacion.txt#L7119-L7310) registra primero el fallo en rojo de ambos tests nuevos (`rojo=1 exit=1`) y luego la ejecución final en verde (`exit=0`): `uv lock --check`, `362 passed`, `ruff check .`, `ruff format --check .`, `mypy` limpio en 21 archivos fuente, `red-team-fuzzer .` (0 ALTO, 0 MEDIO), `universal-pattern-detector --with-semgrep .` (0 ALTO, 0 MEDIO, 1 BAJO por los 8 parámetros de `MqttBus.__init__` fijados en el plan) y `docker build` + ejecución con UID `10001`.
+   - [log.txt](file:///home/cesar/.local/state/minimax-arquitecto/hhs-core-68f0473d0d65/core/log.txt#L1-L26) y [archivos.txt](file:///home/cesar/.local/state/minimax-arquitecto/hhs-core-68f0473d0d65/core/archivos.txt#L1-L56) confirman que no hay cambios fuera de `services/core/` y `.superpowers/minimax/core/`, que los 12 archivos de test del plan siguen intactos desde la ronda previa y que no hay atribución a IA ni secretos expuestos.
+
+VEREDICTO: APROBADO

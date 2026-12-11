@@ -1,0 +1,7 @@
+1. **El `conflict` no coincide con la compatibilidad declarada.** `"<0.3"` también permite instalar `hefesto/laravel-acceso` `0.4+`, aunque el README promete solo `^0.3`. Si la compatibilidad prevista es `^0.3`, cámbialo a `"conflict": {"hefesto/laravel-acceso": "<0.3 || >=0.4"}` y verifica que 0.2.x se rechace, 0.3.x se acepte y 0.4+ se rechace. Incluye `composer validate` en la verificación: las pruebas Pest propuestas no comprueban este constraint.
+
+2. **Falta documentar que se debe elegir un solo MFA para el panel.** El plan de Acceso 0.3.0 adjunto indica que, si se usa `laravel-mfa`, hay que poner `acceso.mfa.activa=false` y `acceso.mfa.registrar_ruta=false`. Añade esa instrucción explícita a la sección de convivencia del README: ambos paquetes comparten `two_factor_code` y `two_factor_expires_at`, por lo que activar ambos factores puede sobrescribir los códigos y no constituye una integración verificada.
+
+3. **La migración nueva no tiene un procedimiento de publicación definido.** `agregar_columnas_del_codigo_por_correo.php.stub` no es una migración ejecutable mientras siga como `.stub`; el plan no dice qué etiqueta la publica ni actualiza los pasos de instalación actuales. Define la etiqueta y el comando `vendor:publish`, indica cuándo ejecutar `migrate` y armoniza los pasos 3 y 7 del README. Además, el test copia la migración de Acceso en una réplica manual: aclara que solo prueba el contrato supuesto, o añade una verificación que detecte si ese contrato real cambia.
+
+CRITICA: OBJECIONES

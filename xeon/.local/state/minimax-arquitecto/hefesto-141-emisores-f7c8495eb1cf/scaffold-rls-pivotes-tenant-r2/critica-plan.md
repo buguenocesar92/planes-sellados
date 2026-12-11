@@ -1,0 +1,30 @@
+## Crítica del plan `scaffold-rls-pivotes-tenant-r2`
+
+Contrasté el plan con el código real. Las referencias de línea están bien: `AlcanceDeTenantEmitter.php:239-240`, `:264-277`, `:328-357`, `MigracionPortableEmitter.php:357-380` y `:370-372`, y en `vendor/.../Eloquent/Builder.php` `upsert :1340`, `touch :1367`, `increment :1398` e `incrementEach :1427`. Las firmas que se sobrescriben son compatibles con las del padre (`Query/Builder.php:4283` `insertOrIgnoreReturning($values, $returning, $uniqueBy)` y `:4433` `updateOrInsert(array, array|callable)`). Attach y sync usan `Model::performInsert` → `PivoteDeTenantBuilder::insert` con el tenant ya fijado, así que no se rompen. Los diez rojos del filtro fallan de verdad sin el código. Quedan estas objeciones:
+
+1. **El `upsert` sigue alcanzando vínculos de otro tenant, aunque el plan dice haberlo cerrado.** La primaria del pivote es `['articulo_id','etiqueta_id']`, sin tenant (`MigracionPortableEmitter.php:329`). Un `upsert([[tenant_id=>actual, articulo_id=>X_de_A, etiqueta_id=>Y_de_A]], ['articulo_id','etiqueta_id'], ['etiqueta_id' => <otro id>])` choca con la fila de t-a. Su `DO UPDATE` / `ON DUPLICATE KEY UPDATE` no lleva `WHERE` de tenant (`Query/Builder.php:4458+`), así que reapunta el vínculo ajeno en SQLite y MariaDB. `exigirFilasDelTenantActual` solo mira la parte que inserta. Esto contradice el docblock del builder («se limitan las actualizaciones … a las filas del tenant actual») y el test «una escritura en masa no alcanza vínculos de otro tenant», que no prueba upsert.
+   **Corrección:** en `upsert`, dentro del `else`, si alguna clave de `$update` no es entera, lanzar `AuthorizationException('No se puede mover un vínculo a otro tenant.')`. Con eso solo quedan las actualizaciones que copian el valor excluido, que sobre las columnas de la clave de conflicto no cambian nada. Agregar al test «no alcanza vínculos de otro tenant» esta línea: `expect(fn () => $consulta()->upsert([['tenant_id' => 't-b', 'articulo_id' => $this->articuloDeA->getKey(), 'etiqueta_id' => $this->etiquetaDeA->getKey()]], ['articulo_id', 'etiqueta_id'], ['etiqueta_id' => $this->etiquetaDeB->getKey()]))->toThrow(AuthorizationException::class)`. La alternativa es declarar este vector, con su ejemplo, en «Fuera de alcance» y borrar la frase del docblock que lo da por cerrado.
+
+2. **Faltan tests de camino legítimo para `updateOrInsert`, `increment`/`touch` y `forceDelete`.** Una implementación que siempre lance `AuthorizationException` en esos métodos pasa todos los tests. Además, `updateOrInsert` pasa a `toBase()` con un `where` calificado más `limit(1)->update()` (`Query/Builder.php:4449`; en SQLite eso compila a `rowid in (select … limit 1)`), y ningún test comprueba que siga funcionando.
+   **Corrección:** agregar dos tests de regresión, en verde antes y después:
+   - `updateOrInsert` sobre un vínculo propio con `$values = []` devuelve `true`.
+   - `updateOrInsert(['tenant_id' => 't-b', 'articulo_id' => …B, 'etiqueta_id' => …B], [])` sin fila previa la crea con `tenant_id = 't-b'`.
+   
+   Si se agregan, ajustar a 14 el conteo «doce tests» del paso 2.
+
+3. **El docblock nuevo de `PivoteDeTenant` (paso 5) choca con el código nuevo.** Dice que el «insert del constructor» no dispara el hook y que en MariaDB/SQLite nada lo frena. Con esta tarea, `PivoteDeTenantBuilder::insert` sí exige el tenant actual.
+   **Corrección:** la segunda línea pasa a «* (toBase(), DB::table(), newPivotQuery() de la relación) no dispara el hook ni pasa por PivoteDeTenantBuilder; en», y la tercera queda igual.
+
+4. **El docblock emitido de `PivoteDeTenantBuilder` nombra las columnas del test.** Dice «No se validan los extremos (articulo_id/etiqueta_id)». Es código genérico que se copia en cualquier módulo generado.
+   **Corrección:** reemplazar «(articulo_id/etiqueta_id)» por «(las claves foráneas de los extremos)».
+
+5. **Hay nombres de clase completos en un archivo emitido que importa `Builder`.** Son `\Illuminate\Support\Collection` en la firma de `insertOrIgnoreReturning` y `\Illuminate\Database\Eloquent\Builder<*>` / `\Illuminate\Database\Query\Builder` en los docblocks de `insertUsing` y `insertOrIgnoreUsing`. El repo no tiene `pint.json`, así que rige el preset Laravel; no verifiqué si su fixer `fully_qualified_strict_types` reescribiría esto en un proyecto generado. El paso 8 no lo detecta, porque `pint` no formatea dentro del nowdoc.
+   **Corrección:** añadir `use Closure;`, `use Illuminate\Database\Query\Builder as QueryBuilder;` y `use Illuminate\Support\Collection;` al nowdoc y usar los nombres cortos (`Collection<int, mixed>`, `Closure|QueryBuilder|Builder<*>|string`). Agregar a la Tarea final una verificación que emita `pivoteIr()` a un directorio temporal y corra `vendor/bin/pint --test` sobre `Scopes/PivoteDeTenantBuilder.php` y `Scopes/PivoteDeTenant.php`.
+
+6. **El comentario del rojo filtrado (paso 3) se contradice.** Dice «si el filtro no encontrara ninguno, no hay «9 failed»», pero el `grep` busca `10 failed`. El párrafo «Rojo hoy» también afirma que las regresiones «son los que cubre el segundo rojo filtrado», y es al revés: el filtro las excluye.
+   **Corrección:** cambiar a «no hay «10 failed»», y reescribir la frase final así: «El segundo rojo filtrado cubre solo los diez anteriores; las regresiones (`un insert en masa con la columna del tenant actual sí pasa`, `un upsert en masa que no actualiza la columna de tenant sí pasa`) quedan fuera del filtro.»
+
+7. **`exigirFilasDelTenantActual([])` lanza «crear» con un insert vacío.** El padre devuelve `true` o `0` sin hacer nada (`Query/Builder.php:4254`, y `upsert`/`insert` con `empty($values)`). Fallar cerrado aquí no es un hueco, pero cambia el comportamiento sin un test que lo fije.
+   **Corrección:** al comienzo de `exigirFilasDelTenantActual`, `if ($filas === []) { return; }`, con un test de una línea `expect($consulta()->insert([]))->toBeTrue()`. Otra opción es documentar en el docblock que un insert vacío falla cerrado.
+
+CRITICA: OBJECIONES

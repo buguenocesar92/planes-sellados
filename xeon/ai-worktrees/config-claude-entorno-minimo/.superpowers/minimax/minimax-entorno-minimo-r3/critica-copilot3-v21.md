@@ -1,0 +1,13 @@
+cuenta=cbuguenom3lla (Copilot cuenta 3, gh-copilot3) modelo=auto casa=GPT/Copilot
+fecha: 2026-12-09T17:46:33-03:00 contexto: git archive HEAD a0f3db8 + .superpowers/minimax/minimax-entorno-minimo-r3/plan.md .superpowers/minimax/minimax-entorno-minimo-r3/aislado.sh .superpowers/minimax/minimax-entorno-minimo-r3/landlock.py .superpowers/minimax/minimax-entorno-minimo-r3/sonda.sh .superpowers/minimax/minimax-entorno-minimo-r3/proxy.py .superpowers/minimax/minimax-entorno-minimo-r3/consulta-proxy.py .superpowers/minimax/minimax-entorno-minimo-r3/humo.sh .superpowers/minimax/minimax-entorno-minimo-r3/critica-opus-agy-v19.md .superpowers/minimax/minimax-entorno-minimo-r3/critica-copilot2-v20.md
+---
+1. **La regla Landlock no fuerza que la salida pase por el proxy.** El plan afirma que solo permite conectar al puerto del proxy (`plan.md:56, 85, 87, 296`), pero Landlock filtra por puerto, no por IP (`landlock.py:139-148`); sin aislar la red, el constructor puede intentar conexiones directas a cualquier IP en ese puerto. La sonda solo prueba `1.1.1.1:443` y `:53`, no el puerto dinámico del proxy (`sonda.sh:13-19`). **Corrección:** limitar también el destino a loopback mediante aislamiento de red o una regla de red equivalente, y probar que una conexión directa a un servidor controlado en el puerto del proxy falla.
+
+2. **La lista de destinos puede fijarse con una variable heredada, no confiable.** `aislado.sh:25-31` acepta cualquier host que cumpla el formato HTTPS en `ANTHROPIC_BASE_URL` y conserva `ANTHROPIC_AUTH_TOKEN` para el constructor. Eso contradice que la credencial solo pueda viajar a la API de su proveedor (`plan.md:57-60, 295-296`). **Corrección:** para este slug, rechazar `ANTHROPIC_BASE_URL` y fijar `api.anthropic.com:443`; si se admiten otros proveedores, validar el host contra una allowlist confiable, no contra una variable heredada.
+
+3. **La allowlist de nombres no restringe las IP a las que conecta el proxy.** `proxy.py:57-65` valida el nombre solicitado, pero `asyncio.open_connection` lo resuelve en el host y conecta a la IP resultante. Si la resolución de `api.anthropic.com` devuelve una IP privada o de la tailnet, el proxy la alcanza pese a la allowlist; esto deja incompleta la afirmación de `plan.md:57, 60, 87, 296`. **Corrección:** resolver y validar las IP contra rangos no privados/no reservados, conectar a la IP validada y añadir una prueba con resolución a una IP privada que debe ser rechazada.
+
+La crítica v19 sí refleja sus tres correcciones en el plan (`plan.md:96-102, 289-291`). No pude cotejar directamente v18: `critica-opus-agy-v18.md` no está en la carpeta; v19 enumera sus objeciones previas, pero eso no sustituye el archivo original.
+
+CRITICA: OBJECIONES
+--- rc=0

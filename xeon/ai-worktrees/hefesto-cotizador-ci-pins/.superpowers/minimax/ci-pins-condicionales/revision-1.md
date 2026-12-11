@@ -1,0 +1,6 @@
+1. `tools/security/check-toolchain-pins.sh:70-99`: si existe `core-rs/` sin `docker/base/`, un `rust-toolchain.toml` faltante o ilegible no se valida; análogamente, `data-py/pyproject.toml` puede faltar y el script termina 0 porque todas sus comparaciones se omiten. Esto incumple “pieza presente con archivo faltante → FALLO”. Valida cada pin propio de una pieza presente aunque falte su pieza asociada, manteniendo la omisión solo para comparaciones entre piezas; agrega casos en `tools/security/check-toolchain-pins.test.sh:172-187` para `rust-toolchain.toml` y `pyproject.toml` faltantes/ilegibles, esperando salida 1 y `FALLO` en stderr.
+
+VEREDICTO: CAMBIOS
+1. `tools/security/check-toolchain-pins.sh:70-99`: si existe `core-rs/` sin `docker/base/`, un `rust-toolchain.toml` faltante o ilegible no se valida; análogamente, `data-py/pyproject.toml` puede faltar y el script termina 0 porque todas sus comparaciones se omiten. Esto incumple “pieza presente con archivo faltante → FALLO”. Valida cada pin propio de una pieza presente aunque falte su pieza asociada, manteniendo la omisión solo para comparaciones entre piezas; agrega casos en `tools/security/check-toolchain-pins.test.sh:172-187` para `rust-toolchain.toml` y `pyproject.toml` faltantes/ilegibles, esperando salida 1 y `FALLO` en stderr.
+
+VEREDICTO: CAMBIOS

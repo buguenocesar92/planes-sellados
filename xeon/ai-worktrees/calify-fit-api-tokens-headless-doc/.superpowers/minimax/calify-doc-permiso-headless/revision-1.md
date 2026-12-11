@@ -1,0 +1,9 @@
+Revisé el diff contra el plan sellado. Está aprobado y no hay cambios que pedir.
+
+- **Tarea 1:** los dos archivos de test coinciden literalmente con el plan. El rojo del test del README está registrado con `rojo=1 exit=1`. El fallo es de la primera aserción, porque el README todavía no tenía `` `manage_headless_api_token` ``, que es el rojo correcto. `php -l` pasó en verde para los dos archivos. El test del seeder lo corre el CI, como dice el plan. Su premisa es correcta: `database/seeders/RolesSeeder.php:65` usa `syncPermissions` sobre `administrator`, y el permiso se crea en las líneas 53-61 sin dárselo a nadie.
+- **Tarea 2:** el bloque del README es idéntico al del plan y quedó donde corresponde: después de «el despliegue lo compila automáticamente.» y antes de `### Zero-Exposure`, con una línea en blanco antes y otra después (`README.md:338-357`). La viñeta del CHANGELOG también es literal y va al final de «### Seguridad». Las dos verificaciones salieron con `exit=0`. Los 2 avisos de Pest (`!`) no hacen fallar la corrida. Probablemente vienen del entorno, como el aviso de phpdotenv por `APP_KEY`, y no de las aserciones.
+- **Alcance:** el diff solo toca `CHANGELOG.md`, `README.md` y los dos tests nuevos. No tocó `app/`, `database/`, `config/`, `.github/`, `composer.*` ni `phpstan.neon`. Hay dos commits con los mensajes que pide el plan, sin atribución a IA y sin planes versionados.
+- **Seguridad:** el cambio es solo documentación y tests. No agrega secretos, inyección, IDOR ni SSRF. `red-team-fuzzer` y `universal-pattern-detector` dieron 0 hallazgos. La regla que documenta el README (solo `super_admin` puede operar los tokens por omisión, y el permiso se da con un rol propio) es la opción segura.
+- **Verificación final:** falta en `verificacion.txt` el `evidencia-pr.sh` del PR. Según el plan, lo registra el carril después del push, no MiniMax, así que no cuenta como falta del constructor.
+
+VEREDICTO: APROBADO

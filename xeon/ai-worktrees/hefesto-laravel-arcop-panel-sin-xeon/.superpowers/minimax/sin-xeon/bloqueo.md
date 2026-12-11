@@ -1,0 +1,1 @@
+2026-12-11T03:27:19-03:00 verificar.sh: bloque abierto en verificacion.txt (línea 414: ### VERIFICAR inicio tarea=final rojo=0 cmd=~/bin/carga-segura sin-xeon-arcop-upd -- universal-pattern-detector --with-semgrep .): la verificación anterior se cortó. No se anexa nada: rehaz con un slug r2 y evidencia desde cero.

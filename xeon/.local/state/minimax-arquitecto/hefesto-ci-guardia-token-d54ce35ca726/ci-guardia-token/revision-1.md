@@ -1,0 +1,7 @@
+Revisión completada contra el plan sellado ([plan.md](file:///home/cesar/.local/state/minimax-arquitecto/hefesto-ci-guardia-token-d54ce35ca726/ci-guardia-token/plan.md)):
+
+- **Tarea 1 ([ci.yml](file:///home/cesar/ai-worktrees/hefesto-ci-guardia-token/.github/workflows/ci.yml#L125-L131), [ci.yml](file:///home/cesar/ai-worktrees/hefesto-ci-guardia-token/.github/workflows/ci.yml#L293-L299))**: Se agregó exactamente el bloque `if [ -n "$COMPOSER_GH_TOKEN" ] && grep -rqF -- "$COMPOSER_GH_TOKEN" vendor; then …` al final de los dos pasos «(push/manual confiable)» sin tocar ningún otro paso ni workflow.
+- **Tarea 2 ([probar-guardia-token.sh](file:///home/cesar/ai-worktrees/hefesto-ci-guardia-token/tools/ci/probar-guardia-token.sh#L1-L18))**: Script creado con permisos ejecutables (`100755`), contenido idéntico al plan y ciclo rojo (`exit=2` antes de editar `ci.yml`) → verde (`guardia OK`, `exit=0`) registrado en [verificacion.txt](file:///home/cesar/ai-worktrees/hefesto-ci-guardia-token/.superpowers/minimax/ci-guardia-token/verificacion.txt#L1-L13).
+- **Seguridad y verificaciones finales**: El uso de variable de entorno del paso (`$COMPOSER_GH_TOKEN`), comillas dobles, `-qF` y `--` evita inyección de argumentos, interpretación como regex y filtración del secreto en logs. `actionlint`, `shellcheck`, `red-team-fuzzer` y `universal-pattern-detector --with-semgrep` finalizaron en `exit=0`, y los commits locales están en español sin atribución a IA ni cambios fuera de alcance.
+
+VEREDICTO: APROBADO

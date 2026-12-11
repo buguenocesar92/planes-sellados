@@ -1,0 +1,51 @@
+*(Nota de contexto: conforme a [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L76), esta crítica es post hoc sobre el plan ya ejecutado en el worktree —[Arranque.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/tests/Generador/Modulos/Requerimientos/Arranque.php#L34-L37) y [AutoloadDelModuloTest.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/tests/Generador/Modulos/Requerimientos/AutoloadDelModuloTest.php#L5-L23) ya contienen los cambios—; por ello no se objeta el desfase respecto de `HEAD`, sino únicamente defectos propios del plan.)*
+
+1. **`universal-pattern-detector --with-semgrep .` en la verificación final es una comprobación vacía (`0 archivos analizados`).**
+   - **Problema:** [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L57) indica ejecutar `universal-pattern-detector --with-semgrep .`. Cuando se corre sobre `.` en un diff que solo toca `tests/`, la herramienta devuelve `exit=0` habiendo analizado **0 archivos** —comprobado en [verificacion.txt](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/verificacion.txt#L71-L78) (`Alcance: diff contra c4830398d8a9 · 0 archivos analizados`) y en [verificacion.txt (r2)](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r2/verificacion.txt#L28-L35)—. Un implementador que ejecute el plan al pie de la letra daría el paso por válido sin haber analizado ninguno de los dos archivos modificados (en la ejecución real hubo que improvisar dos comandos extra fuera del plan en [verificacion.txt](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/verificacion.txt#L79-L94)).
+   - **Corrección exacta:** Reemplazar la línea [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L57) por la invocación explícita sobre ambos archivos:
+     ```bash
+     bash $S/verificar.sh req-throws-autoload-r3 final 'universal-pattern-detector --with-semgrep tests/Generador/Modulos/Requerimientos/Arranque.php && universal-pattern-detector --with-semgrep tests/Generador/Modulos/Requerimientos/AutoloadDelModuloTest.php'
+     ```
+
+2. **La aserción propuesta para `AutoloadDelModuloTest.php` pasa en verde aunque el cargador propio contamine `ClassLoader::getRegisteredLoaders()` y rompa `Application::inferBasePath()`.**
+   - **Problema:** [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L35-L36) (aplicado en [AutoloadDelModuloTest.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/tests/Generador/Modulos/Requerimientos/AutoloadDelModuloTest.php#L21-L22)) solo verifica que *algún* elemento de `ClassLoader::getRegisteredLoaders()` encuentre `Application::class`. Según [ClassLoader.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/vendor/composer/ClassLoader.php#L391-L396), si `Arranque::registrarAutoload()` pasa cualquier `$vendorDir` no nulo distinto de la clave canónica de Composer (p. ej. `base_path('vendor').'/'`, `base_path(self::RUTA_MODULO)` o una ruta relativa), `register(true)` antepone esa clave en la posición `0` sin eliminar la entrada de Composer (posición `1`). En ese caso:
+     - `contains(...)` sigue devolviendo `true` (test en verde), pero `Application::inferBasePath()` ([Application.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/vendor/laravel/framework/src/Illuminate/Foundation/Application.php#L266-L269)) lee el índice `[0]` de `array_keys(ClassLoader::getRegisteredLoaders())` e infiere una ruta base errónea;
+     - tampoco se comprueba directamente la búsqueda por clave exacta `ClassLoader::getRegisteredLoaders()[$vendorDirectory]` que usa Filament en [helpers.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/vendor/filament/support/src/helpers.php#L462-L463) (clave registrada con `\dirname(__DIR__)` en [autoload_real.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/vendor/composer/autoload_real.php#L28)).
+   - **Corrección exacta:** En [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L33-L38), comprobar que el cargador indexado por `realpath(base_path('vendor'))` devuelve una ruta (`string`, según el retorno `string|false` de [ClassLoader.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/vendor/composer/ClassLoader.php#L440)) para `Application::class` **y** que ningún cargador registrado en `ClassLoader::getRegisteredLoaders()` pertenece al módulo (es decir, ninguno resuelve `TenantNoResuelto::class`):
+     ```php
+     $registrados = ClassLoader::getRegisteredLoaders();
+
+     expect(class_exists(TenantNoResuelto::class))->toBeTrue()
+         ->and(class_exists(YaSellado::class))->toBeTrue()
+         ->and(($registrados[realpath(base_path('vendor'))] ?? null)?->findFile(Application::class))->toBeString()
+         ->and(collect($registrados)->contains(
+             fn (ClassLoader $loader): bool => $loader->findFile(TenantNoResuelto::class) !== false
+         ))->toBeFalse();
+     ```
+     Actualizar además el conteo esperado en [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L38) y [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L42) de `(3 assertions)` a `(4 assertions)`.
+
+3. **El `grep` negativo de `->throws(` en el paso 5 deja pasar llamadas reales de Pest.**
+   - **Problema:** [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L48) usa `! command grep -rnE "^[[:space:]]*\}\)->throws\(" tests/Generador/Modulos/Requerimientos/`. Al anclarse a `})->throws(`, ignora formas válidas de Pest que igualmente invocan `class_exists` en fase de registro ([TestCall.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/vendor/pestphp/pest/src/PendingCalls/TestCall.php#L122-L132) y `throwsIf` en [TestCall.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/vendor/pestphp/pest/src/PendingCalls/TestCall.php#L154)):
+     - arrow functions en una línea: `it('...', fn () => ...)->throws(TenantNoResuelto::class);`
+     - encadenamiento multilínea: `->throws(TenantNoResuelto::class);` en línea propia sin `})`
+     - modificadores intermedios: `})->group('req')->throws(TenantNoResuelto::class);`
+   - **Corrección exacta:** Reemplazar el comando de [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L48) por uno que bloquee cualquier `->throws(` / `->throwsIf(` / `->throwsUnless(` fuera de líneas de comentario (como [Arranque.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/tests/Generador/Modulos/Requerimientos/Arranque.php#L31) y [AutoloadDelModuloTest.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/tests/Generador/Modulos/Requerimientos/AutoloadDelModuloTest.php#L11)):
+     ```bash
+     ! { command grep -rnE "->throws(If|Unless)?\(" tests/Generador/Modulos/Requerimientos/ | command grep -vE "^[^:]+:[0-9]+:[[:space:]]*(//|\*|/\*)"; }
+     ```
+
+4. **El `grep` negativo sobre `Arranque.php` solo busca el literal `new ClassLoader(base_path` y pasa con cualquier otro argumento.**
+   - **Problema:** [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L49) comprueba `! command grep -n "new ClassLoader(base_path" tests/Generador/Modulos/Requerimientos/Arranque.php`. Cualquier otra expresión pasada al constructor (`new ClassLoader($vendorDir)`, `new ClassLoader(dirname(__DIR__, 4).'/vendor')`, etc.) pasa este chequeo con exit 0.
+   - **Corrección exacta:** Sustituir el comando de [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L49) por una verificación positiva de instanciación sin argumentos (compatible antes y después de Pint, que normaliza `new ClassLoader()` a `new ClassLoader;`) más la negación de argumentos no vacíos:
+     ```bash
+     command grep -qE "new ClassLoader(\(\))?;" tests/Generador/Modulos/Requerimientos/Arranque.php && ! command grep -qE "new ClassLoader\([^)]+\)" tests/Generador/Modulos/Requerimientos/Arranque.php
+     ```
+
+5. **La verificación remota de CI acepta `skipping` para todos los checks, incluido el job `Pint + Pest` que ejecuta MariaDB.**
+   - **Problema:** [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L45) delega la validación de todos los tests con MariaDB ([ModelosYTenantTest.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/tests/Generador/Modulos/Requerimientos/ModelosYTenantTest.php), [ProbanzaTest.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/tests/Generador/Modulos/Requerimientos/ProbanzaTest.php), [PolicyTest.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/tests/Generador/Modulos/Requerimientos/PolicyTest.php), [TransicionesTest.php](file:///home/cesar/ai-worktrees/hefesto-req-throws/tests/Generador/Modulos/Requerimientos/TransicionesTest.php)) a la CI del PR #213. Sin embargo, [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L63) solo exige `! printf "%s\n" "$b" | grep -vqxE "pass|skipping"`: si todos los checks quedaran en `skipping`, o si el job `tests` (`name: Pint + Pest` en [ci.yml](file:///home/cesar/ai-worktrees/hefesto-req-throws/.github/workflows/ci.yml#L23-L24), que corre `./vendor/bin/pest` en [ci.yml](file:///home/cesar/ai-worktrees/hefesto-req-throws/.github/workflows/ci.yml#L189)) se omitiera, el comando saldría con `exit 0` sin haber ejecutado la suite contra MariaDB.
+   - **Corrección exacta:** Añadir al comando entre comillas simples de [plan.md](file:///home/cesar/ai-worktrees/hefesto-req-throws/.superpowers/minimax/req-throws-autoload-r3/plan.md#L63) la comprobación explícita de que `Pint + Pest` terminó en `pass`:
+     ```bash
+     && test "$(gh pr checks 213 -R buguenocesar92/hefesto-scaffold --json name,bucket -q ".[] | select(.name == \"Pint + Pest\") | .bucket")" = "pass"
+     ```
+
+CRITICA: OBJECIONES

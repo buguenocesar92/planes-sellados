@@ -1,0 +1,7 @@
+Revisión completada contra el [plan.md](file:///home/cesar/.local/state/minimax-arquitecto/hefesto-import-baf8b54117c4/import-ci-uv/plan.md) y el [diff.patch](file:///home/cesar/.local/state/minimax-arquitecto/hefesto-import-baf8b54117c4/import-ci-uv/diff.patch):
+
+- **Tarea 1**: El paso `Instalar uv` en [.github/workflows/ci.yml](file:///home/cesar/ai-worktrees/hefesto-import/.github/workflows/ci.yml#L161-L170) se ubicó inmediatamente antes del paso `Pest` en el job `tests`, fijado por SHA (`astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2`), con `version: "0.13.8"`, `enable-cache: true`, `cache-dependency-glob: data-py/uv.lock` y la condición `if: hashFiles('data-py/src/hefesto_data/importer/**') != ''`. El test [CiInstalaUvTest.php](file:///home/cesar/ai-worktrees/hefesto-import/tests/Generador/Importador/CiInstalaUvTest.php#L1-L33) comprueba orden, paridad con [.github/workflows/data-py.yml](file:///home/cesar/ai-worktrees/hefesto-import/.github/workflows/data-py.yml#L48-L52) y condición `if`.
+- **Tarea 2 y verificaciones**: En [verificacion.txt](file:///home/cesar/ai-worktrees/hefesto-import/.superpowers/minimax/import-ci-uv/verificacion.txt) constan el ciclo rojo/verde de `CiInstalaUvTest`, `actionlint`, la suite `Generador`, PHPStan, Pint, la corrida `CI=true` de `tests/Generador/Importador` con `uv` en `PATH` y los escáneres de cierre, todos con salida 0.
+- **Alcance y seguridad**: Solo se modificaron los dos archivos previstos, sin secretos ni cambios fuera de alcance.
+
+VEREDICTO: APROBADO

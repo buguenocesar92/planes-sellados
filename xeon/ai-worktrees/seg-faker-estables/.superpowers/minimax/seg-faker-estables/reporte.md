@@ -1,0 +1,3 @@
+- Bloque 'inicio tarea=1 rojo=0' huérfano (sesión interrumpida) retirado antes de reintentar el verde.
+- PHPStan sobre los dos tests (comando del plan) sale 1 con 63 errores: `phpstan.neon` sólo analiza `app/`, y al pasarle tests explícitos Larastan no entiende el tipado dinámico de Pest (`$this->gestor`, `->not`, `TestCall::get()`…). Los originales (782749d6) dan la misma salida (80 líneas raw) que los modificados (80): ruido preexistente, ningún error nuevo. El plan no preveía este caso.
+- Pest (ambos archivos juntos) verde, 17 casos / 71 aserciones; Pint, red-team-fuzzer y universal-pattern-detector sin hallazgos.

@@ -1,0 +1,32 @@
+revisor=agy cuenta 1 (directo, bwrap solo lectura) casa=Google/Gemini
+fecha: 2026-12-06T19:10:00-03:00 contexto: git archive HEAD 6ea5f7e + .superpowers/minimax/aislar-backoffice-de-api/plan.md
+---
+Revisión de [.superpowers/minimax/aislar-backoffice-de-api/plan.md](file:///home/cesar/.cache/agy1.daGZqh/.superpowers/minimax/aislar-backoffice-de-api/plan.md) frente al código en HEAD.
+
+### 1. Corrección técnica
+- **Cierre del hueco**: correcto. `api` queda en `net-api-core`, `net-data-vault`, `net-egress-proxy` y `backoffice` en `net-data-admin`, `net-egress-admin`, `net-private-admin` (intersección vacía). `TRUSTED_PROXIES` del `backoffice` pasa de `${TRUSTED_PROXIES}` (`ISLA_SUBRED`) a `172.30.77.64/28`, que cubre solo `net-private-admin` (donde no hay otro contenedor) y pasa la validación de [ProxiesDeConfianza.php](file:///home/cesar/.cache/agy1.daGZqh/app/Support/Seguridad/ProxiesDeConfianza.php#L90-L113) (`/28` dentro de `/16`–`/32`).
+- **Correo, observabilidad y `/readyz`**: sin regresiones.
+  - `egress-proxy` entra a `net-egress-admin` con `aliases: [smtp.resend.com]`; Envoy escucha en `0.0.0.0:587` ([envoy.yaml](file:///home/cesar/.cache/agy1.daGZqh/docker/egreso-pagos/envoy.yaml#L80-L84)) y usa resolver c-ares explícito `1.1.1.1`/`1.0.0.1` ([envoy.yaml](file:///home/cesar/.cache/agy1.daGZqh/docker/egreso-pagos/envoy.yaml#L132-L145)), sin bucle DNS.
+  - `/healthz` consulta `localhost:8000` ([docker-compose.endurecido.yml](file:///home/cesar/.cache/agy1.daGZqh/docker-compose.endurecido.yml#L364)); `/readyz` ([ObservabilityController.php](file:///home/cesar/.cache/agy1.daGZqh/app/Http/Controllers/ObservabilityController.php#L85-L92)) consulta `db` y `redis`, ambos conectados a `net-data-admin` sin restricciones de IP en PostgreSQL ([10-rol-de-aplicacion.sh](file:///home/cesar/.cache/agy1.daGZqh/docker/postgres-init/10-rol-de-aplicacion.sh)) ni Redis ([docker-compose.endurecido.yml](file:///home/cesar/.cache/agy1.daGZqh/docker-compose.endurecido.yml#L507-L513)). No existe red de observabilidad en el compose.
+- **Admin vía VPN → Caddy → puerto publicado rootless**: correcto. `net-private-admin` sigue siendo la única red no interna del `backoffice` (por donde Docker publica el puerto y `docker-proxy` conecta desde la puerta de enlace `172.30.77.65`, dentro de `172.30.77.64/28`). El plan además prevé el posible rechazo de Compose al cambiar IPAM de una red existente (`down` sin `-v`) y verifica el acceso real (`200`/`302`, fallo cerrado en `403`) en el criterio post-despliegue.
+- **Subredes y prueba punta a punta**: `.64/28`, `.144/28` y `.160/28` evitan agotar el pool `/25` en `/28` de la isla, no chocan con las subredes `.32`–`.128` de [compose.prueba.yml](file:///home/cesar/.cache/agy1.daGZqh/tools/dev/punta-a-punta/compose.prueba.yml#L67-L96), se remapean completas en [lib.sh](file:///home/cesar/.cache/agy1.daGZqh/tools/dev/punta-a-punta/lib.sh#L19), y retirar `net-private-admin` de la capa cumple [PruebaPuntaAPuntaComposeTest.php](file:///home/cesar/.cache/agy1.daGZqh/tests/Feature/PruebaPuntaAPuntaComposeTest.php#L75-L91).
+
+### 2. Archivo:línea del diagnóstico y reemplazos
+Verificadas todas las citas en [docker-compose.endurecido.yml](file:///home/cesar/.cache/agy1.daGZqh/docker-compose.endurecido.yml), [EnsureVpnOrTunnelAccess.php](file:///home/cesar/.cache/agy1.daGZqh/app/Http/Middleware/EnsureVpnOrTunnelAccess.php#L44-L49), [lib.sh](file:///home/cesar/.cache/agy1.daGZqh/tools/dev/punta-a-punta/lib.sh#L8-L24), [DespliegueEndurecidoTest.php](file:///home/cesar/.cache/agy1.daGZqh/tests/Feature/DespliegueEndurecidoTest.php#L57-L85), [EgresoDeCorreoTest.php](file:///home/cesar/.cache/agy1.daGZqh/tests/Feature/EgresoDeCorreoTest.php#L115-L129), [EgresoDePagosEnElComposeTest.php](file:///home/cesar/.cache/agy1.daGZqh/tests/Feature/EgresoDePagosEnElComposeTest.php#L59-L60), [README-despliegue.md](file:///home/cesar/.cache/agy1.daGZqh/README-despliegue.md#L335-L420) y [ci.yml](file:///home/cesar/.cache/agy1.daGZqh/.github/workflows/ci.yml#L139-L140). Todos los patrones del script Python tienen `count == 1` exacto.
+
+### 3. Tests, verificación y fuera de alcance
+- Los 6 casos literales de `BackofficeAisladoDeLaApiTest.php` fallan antes del cambio y pasan después (incluido el orden de claves `ipam` en `docker-compose.endurecido.yml`).
+- Comandos de Tarea 0, Tarea 1 (escapes de `php -r`, `git add --`, orden `LC_ALL=C` + espacio final en `git diff --name-only 6ea5f7e`, `pint --test` sobre los 4 PHP tocados) y Verificación final son exactos y ejecutables.
+- Riesgos residuales y fuera de alcance (credenciales compartidas de BD/Redis y `APP_KEY`, otros procesos del host contra el puerto publicado, `infra-contabo`) están correctamente declarados.
+
+### Objeciones
+
+- **FORMA 1 — Rango de líneas impreciso en diagnóstico**: [plan.md](file:///home/cesar/.cache/agy1.daGZqh/.superpowers/minimax/aislar-backoffice-de-api/plan.md#L33) cita `tools/dev/punta-a-punta/compose.prueba.yml:62-93`, pero en [compose.prueba.yml](file:///home/cesar/.cache/agy1.daGZqh/tools/dev/punta-a-punta/compose.prueba.yml#L62-L96) las líneas 62-63 son el servicio `egress-proxy` y el bloque `networks:` abarca `:67-96` (`.128/28` está en la línea 96).
+  - *Corrección*: cambiar `:62-93` por `:67-96`.
+- **FORMA 2 — Bucle negativo incompleto en `EgresoDeCorreoTest.php`**: al actualizar [EgresoDeCorreoTest.php](file:///home/cesar/.cache/agy1.daGZqh/tests/Feature/EgresoDeCorreoTest.php#L122-L130) ([plan.md](file:///home/cesar/.cache/agy1.daGZqh/.superpowers/minimax/aislar-backoffice-de-api/plan.md#L356-L368)), el bucle de exclusión de líneas 127-129 solo verifica que `gateway`, `cloudflared`, `db` y `redis` no estén en `net-egress-proxy`, sin comprobar `net-egress-admin`. No es bloqueante porque `BackofficeAisladoDeLaApiTest` y `DespliegueEndurecidoTest` ya fijan los miembros exactos de `net-egress-admin`.
+  - *Corrección*: opcionalmente añadir `->and(in_array('net-egress-admin', redesDelServicioDeCorreo($servicio), true))->toBeFalse($servicio)` en ese bucle.
+- **FORMA 3 — Comentario desactualizado en `compose.prueba.yml`**: [compose.prueba.yml](file:///home/cesar/.cache/agy1.daGZqh/tools/dev/punta-a-punta/compose.prueba.yml#L65) sigue diciendo `# net-public-edge y net-api-core ya traen subred en el compose (remapeada).` tras mover `net-private-admin` y añadir `net-data-admin` y `net-egress-admin` con `ipam`.
+  - *Corrección*: opcionalmente actualizar el comentario a las cinco redes con subred fija.
+
+VEREDICTO: SIN OBJECIONES DE FONDO
+--- rc=0

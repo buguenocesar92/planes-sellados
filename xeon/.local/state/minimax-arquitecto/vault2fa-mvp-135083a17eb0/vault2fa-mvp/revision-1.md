@@ -1,0 +1,3 @@
+# Revisión 1 — compuertas mecánicas
+1. Verificación en rojo (tarea final, exit 2): python3 -m unittest discover -s tests -p "test_*.py" && bats tests && npm run --silent lint:shell && bash scripts/check-secrets.sh && gitleaks detect --source . --redact --no-banner && /home/cesar/bin/carga-segura escaner-fuzzer -- red-team-fuzzer . --base ba08721 && /home/cesar/bin/carga-segura escaner-patrones -- universal-pattern-detector --with-semgrep . --todo . && semgrep scan --metrics=off --error --scan-unknown-extensions --config ~/.config/universal-pattern-detector/semgrep-rules.yml $(git diff --name-only ba08721) && test -z "$(git status --porcelain -- . ":!.superpowers")"
+VEREDICTO: CAMBIOS

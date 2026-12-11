@@ -1,0 +1,1 @@
+Tarea 2: el test existente 'purga los enlaces de ubicación ya usados o vencidos hace más de 30 días' chocaba (enlace usado de incidente abierto ya no se borra); su enlace viejo ahora pertenece a un incidente resuelto hace 200 días.

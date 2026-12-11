@@ -1,0 +1,28 @@
+Revisión de la implementación contra [plan.md](file:///home/cesar/.local/state/minimax-arquitecto/hhs-corefix-4a305f059a21/corefix/plan.md) (ronda 1 de 4), contrastando [diff.patch](file:///home/cesar/.local/state/minimax-arquitecto/hhs-corefix-4a305f059a21/corefix/diff.patch), [log.txt](file:///home/cesar/.local/state/minimax-arquitecto/hhs-corefix-4a305f059a21/corefix/log.txt) y [verificacion.txt](file:///home/cesar/Dev/worktrees/hhs-corefix/.superpowers/minimax/corefix/verificacion.txt).
+
+### Cumplimiento del plan
+
+1. **Tarea 1 (retención de alertas a 7 días)**:
+   - [config.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/config.py#L60-L61) define `Settings.alert_retention_s: int = Field(default=604800, ge=3600, le=7776000)` y [services/core/.env.example](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/.env.example#L47-L48) documenta `ALERT_RETENTION_S=604800`.
+   - [store.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/store.py#L28) agrega el índice `alerts_created_ts` sobre `alerts (created_ts)` y [Store.purgar_alertas](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/store.py#L164-L166) ejecuta `DELETE FROM alerts WHERE created_ts < ?` con parámetro `?` y devuelve el conteo de filas borradas.
+   - [Core.tick](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/core.py#L175-L193) y `_purgar_alertas` ejecutan la purga en el primer `tick` y luego como mucho cada `INTERVALO_PURGA_ALERTAS_S = 300`, registrando solo la cantidad con `logger.info("alertas vencidas borradas: %d", borradas)` cuando `borradas > 0`.
+   - [contratos.md](file:///home/cesar/Dev/worktrees/hhs-corefix/docs/contracts/contratos.md#L148) incorpora la línea de retención en la sección de alertas.
+
+2. **Tarea 2 (acciones sobre alertas vencidas → 410)**:
+   - [config.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/config.py#L62-L63) define `Settings.alert_action_max_age_s: int = Field(default=1800, ge=60, le=86400)` y [services/core/.env.example](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/.env.example#L49-L50) documenta `ALERT_ACTION_MAX_AGE_S=1800`.
+   - [actions.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/actions.py#L29-L87) añade `AlertaVencida`, recibe `clock` desde [Core._armar_colaboradores](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/core.py#L87-L97), permite `dismiss` siempre y valida `edad > self._settings.alert_action_max_age_s` antes de tocar piso, bus, voz o relés para `bot`, `phrase`, `takeover` y `relay`.
+   - [api.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/api.py#L160-L169) traduce `AlertaVencida` a HTTP 410 (`"la alerta venció"`) antes de `registrar(...)`, evitando auditar acciones rechazadas, y [contratos.md](file:///home/cesar/Dev/worktrees/hhs-corefix/docs/contracts/contratos.md#L105) documenta el 410 (junto con su inclusión en operaciones no auditadas en [contratos.md](file:///home/cesar/Dev/worktrees/hhs-corefix/docs/contracts/contratos.md#L140)).
+   - [bot.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/bot/src/sentinel_bot/bot.py#L174-L181) ya trataba 404 de esa ruta de forma específica; se añade el manejo de `410` con `EXPIRED_ALERT` y su test en [test_alerts.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/bot/tests/test_alerts.py#L535-L542).
+
+3. **Tarea 3 (guardar estado antes de publicar `update`)**:
+   - [AccionesAlerta._marcar](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/actions.py#L170-L194) llama primero a `self._store.actualizar_estado(alert_id, estado)`, luego publica `sentinel/alerts/update` y ante `BusUnavailable` deja `logger.warning("no se pudo publicar el estado de la alerta %s", alert_id)` devolviendo `200`.
+   - [AccionesAlerta._takeover](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/src/sentinel_core/actions.py#L137-L153) conserva el piso si falla solo el `update` y lo suelta si falla antes de entregar el enlace; `_bot` y `_arrancar_agente` quedan sin cambios.
+   - Los tests previos que fijaban el orden antiguo estaban en [test_correccion.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/tests/test_correccion.py#L43-L56) y [test_correccion.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/tests/test_correccion.py#L236-L271) (no en `test_actions.py`), y fueron actualizados conservando las aserciones de contenido y agregando `test_takeover_devuelve_el_piso_si_falla_antes_de_entregar_el_enlace`.
+
+### Tests, verificación, seguridad y alcance
+
+- [test_corefix.py](file:///home/cesar/Dev/worktrees/hhs-corefix/services/core/tests/test_corefix.py) implementa todas las pruebas requeridas (incluyendo borde de 1800 s, `phrase`, `relay`, ausencia de auditoría en 410, intervalo de 300 s de purga, log con solo cantidad y espía en `bus.publish` para verificar que la base ya está actualizada cuando sale el `update`).
+- [verificacion.txt](file:///home/cesar/Dev/worktrees/hhs-corefix/.superpowers/minimax/corefix/verificacion.txt) muestra rojo-antes-verde en las tres tareas y pasadas finales en verde (`544 passed` en core con `ruff check`, `ruff format --check` y `mypy` limpios; `248 passed` en bot; `0 ALTO, 0 MEDIO` en `red-team-fuzzer` y `universal-pattern-detector --with-semgrep`).
+- Seguridad y alcance: consultas SQL parametrizadas, validación de reloj/edad en servidor antes de efectos externos, sin secretos en código y sin cambios fuera de alcance (`floor.py`, `agent`, `voice`, `web`, `deploy` intactos).
+
+VEREDICTO: APROBADO

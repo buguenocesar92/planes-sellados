@@ -1,0 +1,7 @@
+Revisión completada contra el plan sellado (`plan.md`), `diff.patch`, `log.txt` y `verificacion.txt`:
+
+- **Contrato e implementación** ([schema-sync.ts](file:///home/cesar/ai-worktrees/hefesto-md-movil-pii/packages/hefesto-mobile-ui/src/storage/schema-sync.ts#L37-L45), [tauri-sql.ts](file:///home/cesar/ai-worktrees/hefesto-md-movil-pii/packages/hefesto-mobile-ui/src/storage/tauri-sql.ts#L18-L21), [tauri-sql.ts](file:///home/cesar/ai-worktrees/hefesto-md-movil-pii/packages/hefesto-mobile-ui/src/storage/tauri-sql.ts#L208-L234)): `sealedAtRest(field)` exportado y aplicado en `columnType`, `toColumn` y `fromRow`, manteniendo el AAD por campo y forzando columna `TEXT` para cualquier campo sellado (`encrypt` o `pii`).
+- **Tests y verificaciones** ([tauri-sql.test.ts](file:///home/cesar/ai-worktrees/hefesto-md-movil-pii/packages/hefesto-mobile-ui/tests/tauri-sql.test.ts#L12-L96)): se renombró el test indicado sin alterar sus aserciones y se añadieron los tres tests del plan. `verificacion.txt` registra el fallo en rojo previo y el paso en verde de los 204 tests, `tsc --noEmit`, `red-team-fuzzer` (0 ALTO, 0 MEDIO) y `universal-pattern-detector --with-semgrep` (0 ALTO, 0 MEDIO).
+- **Documentación y alcance** ([README.md](file:///home/cesar/ai-worktrees/hefesto-md-movil-pii/packages/hefesto-mobile-ui/README.md#L33-L51)): actualizado con el sellado de `encrypt` y `pii` en SQLite y la nota sobre vaciar bases locales previas. Solo se modificaron los 4 archivos en alcance, en 2 commits en español sin atribución a IA.
+
+VEREDICTO: APROBADO

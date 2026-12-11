@@ -1,0 +1,1 @@
+Rojo del verde de T2 (4-dic): defecto del plan, no del constructor. tests/WorkflowsSegurosTest.php:50 usaba toHaveKey($clave, $mensaje); en Pest el 2.º argumento es el valor esperado, así que falla con «does not match expected type string». Se rehace como workflow-token-sha-r2 con array_key_exists(...)->toBeTrue(mensaje). Los workflows que construyó Codex cumplían (23 passed).

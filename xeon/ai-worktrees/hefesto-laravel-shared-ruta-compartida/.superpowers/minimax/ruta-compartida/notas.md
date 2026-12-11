@@ -1,0 +1,1 @@
+4-dic: el script paró en «verde 3» (pint --test) por formato del test copiado del plan (class_definition, braces_position, ordered_imports). Defecto del plan, no del constructor. El arquitecto aplicó vendor/bin/pint solo a tests/Privacidad/RutaCompartidaTest.php (sin cambiar aserciones) y repitió el verde 3; la compuerta toma el último bloque de cada comando.

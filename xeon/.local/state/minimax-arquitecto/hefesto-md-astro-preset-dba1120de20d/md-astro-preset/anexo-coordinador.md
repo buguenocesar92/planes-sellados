@@ -1,0 +1,1 @@
+Nota del coordinador: el worktree no tiene vendor/. Cópialo (cp -r, nunca symlink) desde ~/ai-worktrees/hefesto-md-preset/vendor y copia también su .env si falta. Antes de terminar, no dejes enlaces simbólicos que apunten fuera del repo ni data-py/.venv dentro del worktree.

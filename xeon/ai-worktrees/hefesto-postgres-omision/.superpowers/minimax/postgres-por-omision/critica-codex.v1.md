@@ -1,0 +1,10 @@
+- `.superpowers/minimax/postgres-por-omision/plan.md:199` — Un proyecto antiguo sin `db` devuelve origen `proyecto`, pero el aviso solo aparece para origen `omision`; se supone MariaDB silenciosamente, contradiciendo el requisito de avisar.
+- `.superpowers/minimax/postgres-por-omision/plan.md:195` — `--proyecto=` vacío se ignora y cae silenciosamente al PostgreSQL por omisión, aunque el operador intentó indicar un proyecto.
+- `.superpowers/minimax/postgres-por-omision/plan.md:196` — La mera existencia de `.scaffold-meta.json` no acredita un proyecto generado; los propios fixtures escriben `{}`, permitiendo que cualquier directorio con dos archivos controle el motor del respaldo.
+- `.superpowers/minimax/postgres-por-omision/plan.md:593` — Los tests usan `slug=portal` con un manifiesto llamado `X`; no se verifica que `--proyecto` corresponda al proyecto provisionado, por lo que una ruta equivocada puede seleccionar silenciosamente el motor de otro sistema.
+- `.superpowers/minimax/postgres-por-omision/plan.md:197` — Rechazar solo `is_link($ruta)` no cubre un `--proyecto` o directorio padre simbólico; `ComandoNew::absoluta()` tampoco canonicaliza enlaces (`generador/Consola/ComandoNew.php:348`).
+- `.superpowers/minimax/postgres-por-omision/plan.md:602` — La matriz de errores no prueba el límite de 1 MiB exigido en `plan.md:198`, dejando sin candado la protección contra lecturas desmedidas.
+- `.superpowers/minimax/postgres-por-omision/plan.md:470` — El caso “se rechaza antes de tocar nada” siempre agrega `--dry-run` y no comprueba el destino; puede pasar aunque la ejecución real escriba antes de validar.
+- `.superpowers/minimax/postgres-por-omision/plan.md:768` — La verificación usa `pint --test` y omite el formateo obligatorio `vendor/bin/pint --dirty --format agent` exigido por `AGENTS.md:153`.
+
+VEREDICTO: CAMBIOS

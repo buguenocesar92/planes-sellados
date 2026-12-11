@@ -1,0 +1,65 @@
+# Registro de la crítica Gemini de mfa-canales-r4 (3-dic, dev-b6)
+- sha256 plan sellado (estado): b4e268f4e2f8dd37fb2ba84a850d32ccd1a0cba67e4d4b8cdfc191d06897571f
+- sha256 plan en el repo: b4e268f4e2f8dd37fb2ba84a850d32ccd1a0cba67e4d4b8cdfc191d06897571f (la copia del repo y la sellada del estado son idénticas)
+- sha256 copia -critica: 9c5f6bfdbf2c01c8f133ad3370fdff0a9a2ecfd8d643e0f2fee5540ea7a526a5
+- diff sellado vs copia (solo debe verse la línea del marcador):
+```
+1522a1523
+> ## Datos de cliente: no
+```
+- Revisión de datos sintéticos: plan completo y archivos del repo que cita, buscando RUT, correos, secretos, teléfonos e IP.
+- Archivos citados por el plan que existen en el worktree y se escanearon (53):
+  - CHANGELOG.md
+  - composer.json
+  - /config/hefesto-mfa.php
+  - config/hefesto-mfa.php
+  - docs/superpowers/specs/2026-12-01-mfa-todos-los-canales-design.md
+  - .github/workflows/ci.yml
+  - /README.md
+  - README.md
+  - resources/views/ajustes-mfa.blade.php
+  - /routes/web.php
+  - routes/web.php
+  - src/Console/CodigoDeRescate.php
+  - src/Contratos/DestinoTrasVerificar.php
+  - /src/HefestoMfaServiceProvider.php
+  - src/HefestoMfaServiceProvider.php
+  - src/Http/Middleware/CerrarSesionesRevocadas.php
+  - src/Http/Middleware/ExigirAccesoAjustesMfa.php
+  - src/Http/Middleware/ExigirSegundoFactor.php
+  - src/Http/Middleware/GastarDesafioDePasskey.php
+  - src/Http/Middleware/ReforzarSesionParaAjustes.php
+  - src/Livewire/AjustesMfa.php
+  - src/Livewire/MetodosDeVerificacion.php
+  - src/Livewire/VerificarMfa.php
+  - src/Notifications/CodigoDeAcceso.php
+  - src/Notifications/CodigoDeRecuperacionUsado.php
+  - src/Notifications/MetodoMfaCambiado.php
+  - src/Support/Auditoria.php
+  - src/Support/CodigoPendiente.php
+  - src/Support/DesafioMfa.php
+  - src/Support/RescateDeCuenta.php
+  - src/Support/TrustedDevice.php
+  - .superpowers/minimax/mfa-canales/t2b-desvios.md
+  - tests/Feature/AvisosPorCorreoDeMetodosTest.php
+  - tests/Feature/CambioDeContrasenaCortaSesionesYDispositivosTest.php
+  - tests/Feature/CanalesDebilesApagadosPorOmisionTest.php
+  - tests/Feature/ChannelOtpContratoTest.php
+  - tests/Feature/CodigoDeAccesoTest.php
+  - tests/Feature/CoexistenciaConAccesoTest.php
+  - tests/Feature/CookieDeConfianzaHostStrictTest.php
+  - tests/Feature/CorreoAbusoTest.php
+  - tests/Feature/MfaAjustesPanelTest.php
+  - tests/Feature/PantallaTemaYContrasteTest.php
+  - tests/Feature/PortadoAnticipadoInerteTest.php
+  - tests/Feature/RecuperacionNoQuedaBloqueadaTest.php
+  - tests/Feature/RegeneraSesionDestruyeLaAnteriorTest.php
+  - tests/Feature/TokensPersonalesNoEximenPorOmisionTest.php
+  - tests/Feature/TopesDeFallosTest.php
+  - tests/Fixtures/UsuarioConTokens.php
+  - tests/Pest.php
+  - tests/Unit/AjustesMfaTest.php
+  - tests/Unit/CompatibilidadConMuniTest.php
+  - tests/Unit/MfaChannelRegistryTest.php
+  - tests/Unit/ParametrosSensiblesTest.php
+- Hallazgos: sin RUT reales (solo 12.345.678-5 / 11.111.111-1 canónicos ficticios), correos solo de dominios de ejemplo (example.*, .test, .invalid) o marcadores «clave@host» de DSN de prueba, sin tokens ni llaves reales (solo cadenas evidentemente de prueba, p. ej. «secret-for-cms-webhook-32-bytes-long», «otra-clave-larga-123»), IP de ejemplo 10.0.0.x y 100.64.0.10 (marcador de prueba). Los correos de vendor/ (autores de paquetes) no entran al plan.

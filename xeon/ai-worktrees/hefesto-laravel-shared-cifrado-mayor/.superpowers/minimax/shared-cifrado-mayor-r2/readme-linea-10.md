@@ -1,0 +1,1 @@
+- **cifrado en reposo** que falla cerrado por omisión (`EncryptedSeguro` admite un opt-out explícito, temporal e inseguro, por columna con `EncryptedSeguro::TOLERANTE`; `CifradoCast` no tiene opt-out);

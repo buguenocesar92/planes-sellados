@@ -1,0 +1,74 @@
+cuenta=agy (sesión de César, agy directo) modelo=gemini-4-neon-high casa=Google/Gemini
+fecha: 2026-12-07T00:18:05-03:00 plan sha256=a789131e119d11a4 HEAD=b8d216e
+---
+### Objeciones de FONDO
+
+1. **Dependencia rota entre Tarea 1 y Tarea 2 por las directivas de `shellcheck` del test**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L38-L76), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L80-L82), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L96)
+   - **Problema:** Tarea 2 prohíbe modificar `bin/tests/test-carga-segura-prioridad.sh` («Únicos archivos que cambian: `bin/carga-segura-prioridad.bash` (nuevo), `bin/carga-segura`, `bin/instalar.sh`», `:80`), pero todas las reglas de `shellcheck` que debe cumplir ese test (`# shellcheck disable=SC2016` en línea 2, `# shellcheck source-path=SCRIPTDIR`, `# shellcheck source=../carga-segura-prioridad.bash`, prohibición de otros `disable`) están escritas únicamente en Tarea 2 (`:82`) y solo se verifican en Tarea 2 (`:96`). Un constructor que implemente Tarea 1 leyendo Tarea 1 puede commitear el test sin esas directivas o con avisos de `shellcheck`, dejando Tarea 2 bloqueada sin permiso para editar el test.
+   - **Arreglo concreto:** Mover a Tarea 1 las directivas obligatorias de `shellcheck` del test (`# shellcheck disable=SC2016` en línea 2, `# shellcheck source-path=SCRIPTDIR` y `# shellcheck source=../carga-segura-prioridad.bash` sobre su `source`, sin otros `disable`) y añadir a la verificación de Tarea 1 (`:74-76`):
+     `bash $S/verificar.sh carga-segura-prioridad 1 'shellcheck -e SC1091,SC2154 bin/tests/test-carga-segura-prioridad.sh'` (ignora solo la biblioteca aún inexistente y las constantes `CS_BASE_*`, pero atrapa de inmediato SC1090, SC2016 y cualquier otro aviso).
+
+2. **La escritura atómica literal del plan falla `shellcheck` 0.11.0 con `SC2015`**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L28), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L82), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L86), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L96)
+   - **Problema:** `:28` y `:86` prescriben literalmente `t=$(mktemp -p "$ESPERANDO" .tmp.XXXXXX) && printf '%s %s %s\n' "$NIVEL" "$inicio_espera" "$ENDURECIDO" > "$t" && mv -f -T -- "$t" "$ESPERANDO/$unidad" || rm -f -- "${t:-}"`. Probado con el `shellcheck 0.11.0` instalado en este host, esa línea falla con exit 1 (`SC2015 (info): Note that A && B || C is not if-then-else. C may run when A is true`), mientras `:82` prohíbe cualquier directiva `disable` en [carga-segura](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/bin/carga-segura) y `:96` exige exit 0. Además, si `mktemp` falla en un latido posterior, `${t:-}` aún conserva el valor de la escritura anterior.
+   - **Arreglo concreto:** Reemplazar en `:28` y `:86` la cadena `&& ... || rm -f` por un `if` (mantiene intacta la subcadena `mv -f -T -- "$t" "$ESPERANDO/$unidad"` exigida por `p7` y pasa `shellcheck 0.11.0` con exit 0):
+     ```bash
+     if t=$(mktemp -p "$ESPERANDO" .tmp.XXXXXX); then
+       if ! { printf '%s %s %s\n' "$NIVEL" "$inicio_espera" "$ENDURECIDO" > "$t" && mv -f -T -- "$t" "$ESPERANDO/$unidad"; }; then
+         rm -f -- "$t"
+       fi
+     fi
+     ```
+
+3. **El bloque de carga de la biblioteca en una sola línea falla `shellcheck -x` con `SC1090`**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L36), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L82), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L85), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L96)
+   - **Problema:** `:36` y `:85` prescriben de forma literal en una línea `lib="$(dirname "$(readlink -f "$0")")/carga-segura-prioridad.bash"; if ! source "$lib" ...`, y `:82` ordena colocar `# shellcheck source-path=SCRIPTDIR` y `# shellcheck source=carga-segura-prioridad.bash` encima. Probado con `shellcheck 0.11.0 -x`, las directivas solo aplican al primer comando (`lib=...`) y el `source "$lib"` tras `;` falla con `SC1090` (exit 1).
+   - **Arreglo concreto:** Partir el bloque literal en `:36` (y referenciarlo así en `:85`) en dos sentencias separadas por salto de línea: primero `lib="$(dirname "$(readlink -f "$0")")/carga-segura-prioridad.bash"`, luego las dos directivas `# shellcheck source-path=SCRIPTDIR` y `# shellcheck source=carga-segura-prioridad.bash`, y en la línea siguiente `if ! source "$lib" 2>/dev/null || ! declare -F ...`.
+
+4. **Falta `local LC_ALL=C` en las validaciones regex/aritméticas de la biblioteca (falla reproducible en el locale `es_ES.UTF-8` del host)**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L24), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L26), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L31-L32), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L83), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L85)
+   - **Problema:** En este host (`LANG=es_ES.UTF-8`, bash 5.3.9), los rangos `[0-9]` y `[1-9]` dentro de `[[ =~ ]]` aceptan dígitos Unicode no ASCII (reproducido: `[[ "٢" =~ ^[0-9]+$ ]]` y `[[ "٢ 1700000000 0" =~ ^[1-9]\ [0-9]{1,12}\ [01]$ ]]` dan verdadero). Al llegar luego a `(( ))`, bash emite `error de sintaxis aritmética` en stderr (y en `cs_nivel`, una línea `٢ ^portal` devolvería `٢` como `$NIVEL`). El propio [carga-segura](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/bin/carga-segura#L45-L75) ya protege `sanear`, `solo_endurecer` y `solo_memoria` con `local LC_ALL=C`, pero el plan no lo exige en la biblioteca.
+   - **Arreglo concreto:** Exigir `local LC_ALL=C` en `cs_nivel`, `cs_nivel_efectivo`, `cs_aviso_prioridad` y `cs_cede` en `:83` (y `:24/:26/:31`), y añadir un caso con un dígito no ASCII (p. ej. `٢`) en `p3` o `p6` verificando que se ignora con stderr vacío.
+
+5. **TOCTOU sin cubrir en `cs_cede` y `cs_nivel` (borrado concurrente y pipeline en subshell bajo `set -uo pipefail`)**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L24), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L32-L33), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L83)
+   - **Problema:** En `cs_cede`, un proceso hermano puede borrar su entrada `$e` entre `[[ -f $e && ! -L $e && -O $e ]]` y `stat -c %Y -- "$e"` o `head -c 64 -- "$e"`. Sin guarda `mtime=$(stat -c %Y -- "$e" 2>/dev/null) || continue` (y validación `[[ $mtime =~ ^[0-9]+$ ]]`), `mtime` queda vacío y `(( now - mtime > 180 ))` produce un error de sintaxis aritmética en stderr; si `head` no redirige `2>/dev/null`, imprime error en stderr. Además, en `cs_nivel` (`:24`), no se indica `2>/dev/null` en `head -c 65536 -- "$archivo"` ni alimentar el `while` por sustitución de proceso (`done < <(head -c 65536 -- "$archivo" 2>/dev/null | head -n 100)`): un pipe `... | while` corre el bucle en subshell y hace que `return 0` no salga de `cs_nivel`.
+   - **Arreglo concreto:** Especificar en `:32-33` y `:83` que `cs_cede` tolera desaparición concurrente con `mtime=$(stat -c %Y -- "$e" 2>/dev/null) || continue`, valida `[[ $mtime =~ ^[0-9]+$ ]] || continue` y lee con `head -c 64 -- "$e" 2>/dev/null`; y en `:24`/`:83` que `cs_nivel` lee mediante `done < <(head -c 65536 -- "$archivo" 2>/dev/null | head -n 100)`.
+
+6. **Hueco en `p7`/`p14`/`p18`: ningún test verifica los 12 argumentos de `cs_endurecido` en `bin/carga-segura` ni que un trabajo real sin frenos extra escriba `ENDURECIDO=0`**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L59), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L65), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L69), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L85)
+   - **Problema:** `p7` (`:59`) solo busca el prefijo `ENDURECIDO=$(cs_endurecido`; `p14` (`:65`) solo verifica un trabajo endurecido (`^9 [0-9]+ 1$`); `p15` (`:66`) invoca `cs_endurecido` aislada; y `p18` (`:69`) planta `1 <now> 0` a mano sin comprobar la entrada que genera el propio `carga-segura`. Si el constructor permuta dos parámetros (p. ej. `$MAX_IO_PSI` y `$MAX_MEM_PSI`) u omite uno en [carga-segura](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/bin/carga-segura), todo trabajo real escribirá `ENDURECIDO=1` y jamás hará ceder a otro, mientras los 20 tests pasan en verde.
+   - **Arreglo concreto:** En `p7` (`:59`), exigir con `grep -qF` la llamada completa `ENDURECIDO=$(cs_endurecido "$base" "$MAX_TRABAJOS" "$MAX_HOLGADO" "$TECHO_TRABAJOS" "$MIN_RAM_GB" "$MAX_IO_PSI" "$MAX_MEM_PSI" "$MAX_LOAD" "$LOAD_HOLGADA" "$RAM_HOLGADA_GB" "$MIN_HOLGURA_GB" "$MIN_RAM_PRIORITARIO_GB")`, y en `p18` (`:69`) comprobar además que la entrada creada por el propio `carga-segura` (`"$E"/cz-cztest-cede-$$-*`) mientras espera calza con `^9 [0-9]+ 0$`.
+
+7. **La guarda anti-symlink de `cs_nivel` no tiene ningún test que la verifique**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L24), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L51)
+   - **Problema:** `:24` exige que un symlink en el archivo de prioridades valga `5` sin leerlo (`[[ -f $archivo && ! -L $archivo ]]`), pero `p1` (`:51`) solo prueba archivo inexistente y FIFO (y `p17` solo prueba symlinks en `cs_cede`). Como `[[ -f $archivo ]]` sigue symlinks por defecto en bash, un constructor que omita `&& ! -L $archivo` en `cs_nivel` pasa toda la suite en verde incumpliendo el requisito de seguridad.
+   - **Arreglo concreto:** Añadir en `p1` (`:51`) un symlink hacia el archivo de reglas válido (`ln -s "$T/prio" "$T/prio-link"`) y verificar que `cs_nivel portal-61-pest "$T/prio-link"` imprime `5`.
+
+---
+
+### Objeciones de FORMA
+
+1. **Contradicción de `trap EXIT` entre `p14` y `p18`**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L65), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L69)
+   - **Problema:** `p14` (`:65`) define `trap 'rm -f -- "$E"/cz-cztest-prio-$$-*; rm -rf -- "${T:?}"' EXIT`, mientras `p18` (`:69`) prescribe otro `trap EXIT` literal más amplio que también mata `$a` y limpia `cz-cztest-cede-$$-*`.
+   - **Arreglo concreto:** Declarar una única vez el `trap EXIT` completo de `:69` en el preámbulo de Tarea 1 (`:44`) y eliminar la definición parcial de `p14` (`:65`).
+
+2. **`p6` y `p17` no verifican que FIFOs, symlinks ni entradas de formato inválido se conserven sin borrar**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L31), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L33), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L58), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L68)
+   - **Problema:** El Diseño exige no borrar entradas con contenido inválido (`:31`) ni FIFOs/symlinks (`:33`), pero `p6` no comprueba que `cz-fifo-$$` y `cz-raro-$$` sigan existiendo, y `p17` solo comprueba el destino `$T/real7` y no el propio enlace `$T/esp7/cz-link-$$` (ni un symlink con PID muerto).
+   - **Arreglo concreto:** Verificar en `p6` que `[[ -p "$T/esp3/cz-fifo-$$" && -f "$T/esp3/cz-raro-$$" ]]` y en `p17` que `[[ -L "$T/esp7/cz-link-$$" ]]` (idealmente con otro symlink de PID muerto que tampoco se borre).
+
+3. **Contradicción menor entre «Solo funciones; nada se ejecuta al cargarla» y las constantes `CS_BASE_*` globales**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L66), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L83)
+   - **Problema:** `:83` indica «Solo funciones; nada se ejecuta al cargarla», mientras `:66` requiere definir las 8 variables globales `CS_BASE_*` en el archivo; además, si `cs_endurecido` no referencia esas variables y usa literales, `shellcheck` fallará con `SC2034`.
+   - **Arreglo concreto:** Aclarar en `:83` «Solo funciones y las constantes `CS_BASE_*` de `p15` (que `cs_endurecido` debe usar en sus comparaciones); sin comandos con efectos al cargarla».
+
+4. **`sleep 30 & a=$!` en `p18` hereda stdout/stderr capturados en la verificación de Tarea 2**
+   - **Ubicación:** [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L69), [plan.md](file:///home/cesar/ai-worktrees/config-claude-carga-prioridad/.superpowers/minimax/carga-segura-prioridad/plan.md#L94)
+   - **Problema:** En `:94` el test se ejecuta dentro de `out="$(... 2>&1)"`; si el `sleep 30 &` de `p18` sobreviviera a una salida abrupta, retendría el pipe 30 s.
+   - **Arreglo concreto:** Cambiar `sleep 30 & a=$!` por `sleep 30 >/dev/null 2>&1 & a=$!` en `:69`.
+
+CRITICA: OBJECIONES
+--- rc=0

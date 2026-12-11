@@ -1,0 +1,30 @@
+1. `roles/islas/files/isla-desplegar:234` — El candado comprueba la pertenencia a `rescate-ir` por la clave lógica de Compose. Un tercer servicio puede usar otra clave que resuelva a la misma red física y quedar fuera del recuento. Comparar también el nombre efectivo de las redes y añadir una regresión que exija `tercer_servicio` antes de `pull` y `up`.
+
+2. `roles/islas/files/isla-desplegar:235` — La comprobación de alias distingue mayúsculas y minúsculas, mientras que la resolución de nombres de host las trata como equivalentes. Una entrada de `extra_hosts` de `worker-rescate` puede redirigir la URL permitida. Normalizar los nombres antes de compararlos y probar que una variante en mayúsculas falla con `alias_tercero`.
+
+3. `roles/islas/files/isla-desplegar:263` y `roles/islas/files/isla-desplegar:323` — El chequeo de `worker-rescate` compara los montajes adicionales por texto y el chequeo con `realpath` solo recoge binds de terceros. Un bind adicional del cliente puede llegar al archivo del token mediante un enlace de nombre neutro. Resolver también los orígenes adicionales del cliente, exigir `token_archivo_suelto` si llegan al token o a un ancestro y probar que un bind a una carpeta hermana sigue pasando.
+
+4. `roles/islas/files/isla-desplegar:323` y `roles/islas/files/isla-desplegar:447` — Las rutas de Compose se procesan como líneas de texto. Un salto de línea en una ruta altera lo que recibe `realpath`, y el nombre de un secreto faltante puede confundirse con un marcador `@red` e introducir un motivo ajeno al contrato. Conservar cada ruta como registro íntegro o rechazar caracteres de control antes de procesarla. Mantener los motivos en un canal separado de los nombres de archivo y cubrir ambos casos con tests.
+
+5. `roles/islas/files/isla-desplegar:275` — El endurecimiento comprueba la presencia de las claves de límites y de `healthcheck.test`. Así acepta límites que equivalen a ilimitado y un healthcheck desactivado. Exigir límites efectivos y positivos para CPU, memoria y PIDs, además de un healthcheck habilitado. Probar ambos incumplimientos con `extract_ir_sin_endurecer`.
+
+6. `tests/isla-red-interna-def.bats:106` — El centinela de confidencialidad solo se escribe en el archivo del token. La prueba no detectaría que el script imprimiera el JSON de Compose con valores interpolados. Añadir otro centinela sintético al entorno del JSON simulado y comprobar su ausencia en stdout, stderr y el buzón tanto en un despliegue válido como en uno rechazado.
+
+7. `.superpowers/minimax/rescate-extract-ir-red-interna-r3/verificacion.txt:316` y `.superpowers/minimax/rescate-extract-ir-red-interna-r3/verificacion.txt:542` — El verde local de la Tarea 4 enumera 11 pruebas de `isla-red-interna-def.bats`; el archivo revisado contiene 13. El registro remoto muestra `Tests (bats)` en `pass`, pero falta la línea `ok` de la prueba de paridad sin `# skip` que exige el plan. Incorporar evidencia vinculada al SHA del diff revisado que muestre las 13 pruebas de la Tarea 4 y la ejecución efectiva de la paridad en CI.
+
+VEREDICTO: CAMBIOS
+1. `roles/islas/files/isla-desplegar:234` — El candado comprueba la pertenencia a `rescate-ir` por la clave lógica de Compose. Un tercer servicio puede usar otra clave que resuelva a la misma red física y quedar fuera del recuento. Comparar también el nombre efectivo de las redes y añadir una regresión que exija `tercer_servicio` antes de `pull` y `up`.
+
+2. `roles/islas/files/isla-desplegar:235` — La comprobación de alias distingue mayúsculas y minúsculas, mientras que la resolución de nombres de host las trata como equivalentes. Una entrada de `extra_hosts` de `worker-rescate` puede redirigir la URL permitida. Normalizar los nombres antes de compararlos y probar que una variante en mayúsculas falla con `alias_tercero`.
+
+3. `roles/islas/files/isla-desplegar:263` y `roles/islas/files/isla-desplegar:323` — El chequeo de `worker-rescate` compara los montajes adicionales por texto y el chequeo con `realpath` solo recoge binds de terceros. Un bind adicional del cliente puede llegar al archivo del token mediante un enlace de nombre neutro. Resolver también los orígenes adicionales del cliente, exigir `token_archivo_suelto` si llegan al token o a un ancestro y probar que un bind a una carpeta hermana sigue pasando.
+
+4. `roles/islas/files/isla-desplegar:323` y `roles/islas/files/isla-desplegar:447` — Las rutas de Compose se procesan como líneas de texto. Un salto de línea en una ruta altera lo que recibe `realpath`, y el nombre de un secreto faltante puede confundirse con un marcador `@red` e introducir un motivo ajeno al contrato. Conservar cada ruta como registro íntegro o rechazar caracteres de control antes de procesarla. Mantener los motivos en un canal separado de los nombres de archivo y cubrir ambos casos con tests.
+
+5. `roles/islas/files/isla-desplegar:275` — El endurecimiento comprueba la presencia de las claves de límites y de `healthcheck.test`. Así acepta límites que equivalen a ilimitado y un healthcheck desactivado. Exigir límites efectivos y positivos para CPU, memoria y PIDs, además de un healthcheck habilitado. Probar ambos incumplimientos con `extract_ir_sin_endurecer`.
+
+6. `tests/isla-red-interna-def.bats:106` — El centinela de confidencialidad solo se escribe en el archivo del token. La prueba no detectaría que el script imprimiera el JSON de Compose con valores interpolados. Añadir otro centinela sintético al entorno del JSON simulado y comprobar su ausencia en stdout, stderr y el buzón tanto en un despliegue válido como en uno rechazado.
+
+7. `.superpowers/minimax/rescate-extract-ir-red-interna-r3/verificacion.txt:316` y `.superpowers/minimax/rescate-extract-ir-red-interna-r3/verificacion.txt:542` — El verde local de la Tarea 4 enumera 11 pruebas de `isla-red-interna-def.bats`; el archivo revisado contiene 13. El registro remoto muestra `Tests (bats)` en `pass`, pero falta la línea `ok` de la prueba de paridad sin `# skip` que exige el plan. Incorporar evidencia vinculada al SHA del diff revisado que muestre las 13 pruebas de la Tarea 4 y la ejecución efectiva de la paridad en CI.
+
+VEREDICTO: CAMBIOS

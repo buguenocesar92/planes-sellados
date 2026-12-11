@@ -1,0 +1,30 @@
+1. `scripts/verificar_binds.sh:77` — El `while` pierde el código de salida del `jq` ejecutado por sustitución de proceso. La comprobación de la línea 38 valida la sintaxis del JSON, pero si falla la extracción de montajes, el script puede llegar a `exit 0`. Además, la línea 84 descarta las entradas que no son objetos. Comprueba el estado de la extracción antes de aprobar, devuelve `2` si el render no se puede interpretar y `1` si un montaje tiene un tipo desconocido. Añade pruebas que exijan esos códigos y cubran también un archivo ilegible y un JSON inválido.
+
+2. `scripts/verificar_binds.sh:48` — El transporte de campos con saltos de línea y `0x1f` como separadores pierde los límites del registro cuando esos caracteres aparecen en una ruta. Eso puede alterar los campos que el verificador usa para decidir. Conserva cada montaje como un registro estructurado hasta validarlo y añade una prueba con una ruta sintética que contenga un separador para comprobar que se evalúa completa.
+
+3. `scripts/verificar_binds.sh:90` — `test("bind")` busca una subcadena y puede rechazar opciones distintas como `unbindable`. La prueba de `tests/verificar_binds.bats:50` activa simultáneamente las dos condiciones de rechazo, así que seguiría pasando si desapareciera una. Separa `o` por comas y compara opciones completas. Prueba por separado `o: bind` y `type: none` con `device`, y comprueba que una opción que solo contiene la subcadena no activa el rechazo.
+
+4. `scripts/coolify-check.sh:191` — El render completo se escribe en un archivo derivado mediante redirección, sin garantizar permisos privados. El entorno heredado puede prevalecer sobre los valores ficticios de `--env-file`, por lo que el JSON puede incluir valores de `SERVICE_SECRET` o `DB_PASSWORD`. Crea el render con `mktemp` o dentro de un directorio temporal privado, inclúyelo en la limpieza y aísla las variables de interpolación en ambas llamadas a Compose. En `scripts/verificar_binds.sh:77`, sustituye también el stderr crudo de `jq` por un diagnóstico fijo si falla el análisis.
+
+5. `tests/verificar_binds.bats:68` — La prueba desde `/` invoca `docker compose version`, fuera de las operaciones Docker autorizadas por el plan, y puede quedar omitida con la suite en verde. Elimina esa comprobación previa y ejecuta el checker desde `/` con su render autorizado. El caso debe fallar si el checker no puede comprobar el Compose.
+
+6. `.superpowers/minimax/integracion-r4/verificacion.txt:25` — Falta la evidencia de `shellcheck -S warning -x` sobre `scripts/verificar_binds.sh`, exigida por el plan. Registra el comando, su salida y el código `0` sin avisos sobre la versión entregada.
+
+7. `.superpowers/minimax/integracion-r4/verificacion.txt:335` — El detector exigido analizó **0 archivos** en el diff. La pasada posterior con `--todo` analizó siete archivos del repositorio, pero no acredita el análisis del diff contra `origin/develop`. Registra una ejecución en modo diff que identifique la base, demuestre que analizó archivos modificados y termine con código `0`.
+
+VEREDICTO: CAMBIOS
+1. `scripts/verificar_binds.sh:77` — El `while` pierde el código de salida del `jq` ejecutado por sustitución de proceso. La comprobación de la línea 38 valida la sintaxis del JSON, pero si falla la extracción de montajes, el script puede llegar a `exit 0`. Además, la línea 84 descarta las entradas que no son objetos. Comprueba el estado de la extracción antes de aprobar, devuelve `2` si el render no se puede interpretar y `1` si un montaje tiene un tipo desconocido. Añade pruebas que exijan esos códigos y cubran también un archivo ilegible y un JSON inválido.
+
+2. `scripts/verificar_binds.sh:48` — El transporte de campos con saltos de línea y `0x1f` como separadores pierde los límites del registro cuando esos caracteres aparecen en una ruta. Eso puede alterar los campos que el verificador usa para decidir. Conserva cada montaje como un registro estructurado hasta validarlo y añade una prueba con una ruta sintética que contenga un separador para comprobar que se evalúa completa.
+
+3. `scripts/verificar_binds.sh:90` — `test("bind")` busca una subcadena y puede rechazar opciones distintas como `unbindable`. La prueba de `tests/verificar_binds.bats:50` activa simultáneamente las dos condiciones de rechazo, así que seguiría pasando si desapareciera una. Separa `o` por comas y compara opciones completas. Prueba por separado `o: bind` y `type: none` con `device`, y comprueba que una opción que solo contiene la subcadena no activa el rechazo.
+
+4. `scripts/coolify-check.sh:191` — El render completo se escribe en un archivo derivado mediante redirección, sin garantizar permisos privados. El entorno heredado puede prevalecer sobre los valores ficticios de `--env-file`, por lo que el JSON puede incluir valores de `SERVICE_SECRET` o `DB_PASSWORD`. Crea el render con `mktemp` o dentro de un directorio temporal privado, inclúyelo en la limpieza y aísla las variables de interpolación en ambas llamadas a Compose. En `scripts/verificar_binds.sh:77`, sustituye también el stderr crudo de `jq` por un diagnóstico fijo si falla el análisis.
+
+5. `tests/verificar_binds.bats:68` — La prueba desde `/` invoca `docker compose version`, fuera de las operaciones Docker autorizadas por el plan, y puede quedar omitida con la suite en verde. Elimina esa comprobación previa y ejecuta el checker desde `/` con su render autorizado. El caso debe fallar si el checker no puede comprobar el Compose.
+
+6. `.superpowers/minimax/integracion-r4/verificacion.txt:25` — Falta la evidencia de `shellcheck -S warning -x` sobre `scripts/verificar_binds.sh`, exigida por el plan. Registra el comando, su salida y el código `0` sin avisos sobre la versión entregada.
+
+7. `.superpowers/minimax/integracion-r4/verificacion.txt:335` — El detector exigido analizó **0 archivos** en el diff. La pasada posterior con `--todo` analizó siete archivos del repositorio, pero no acredita el análisis del diff contra `origin/develop`. Registra una ejecución en modo diff que identifique la base, demuestre que analizó archivos modificados y termine con código `0`.
+
+VEREDICTO: CAMBIOS

@@ -1,0 +1,7 @@
+Revisión completada contra el plan sellado ([plan.md](file:///home/cesar/.local/state/minimax-arquitecto/hefesto-obsidian-sync-99c694b10b67/obsidian-ajustes/plan.md)):
+
+- **Corrección y alcance**: [CompiladorDeMocs.php](file:///home/cesar/ai-worktrees/hefesto-obsidian-sync/generador/Obsidian/CompiladorDeMocs.php#L17-L56) cambia únicamente `tokensEstimados()` a `(int) ceil(mb_strlen($texto) / 3)` y la viñeta de dominios en el MOC maestro al texto exacto especificado, sin cambios fuera de alcance.
+- **Tests**: [ObsidianSyncAjustesTest.php](file:///home/cesar/ai-worktrees/hefesto-obsidian-sync/tests/Generador/ObsidianSyncAjustesTest.php) es copia literal de [ObsidianSyncAjustesTest.php.txt](file:///home/cesar/ai-worktrees/hefesto-obsidian-sync/.superpowers/minimax/obsidian-ajustes/ObsidianSyncAjustesTest.php.txt) y verifica tanto el cálculo conservador de tokens como el tope de longitud de los MOCs con 300 proyectos y la regla de dominios en el MOC maestro.
+- **Verificaciones y commit**: [verificacion.txt](file:///home/cesar/ai-worktrees/hefesto-obsidian-sync/.superpowers/minimax/obsidian-ajustes/verificacion.txt) registra el ciclo TDD (rojo → verde) y todas las verificaciones finales (`cmp`, `pest`, `phpstan`, `pint`, `red-team-fuzzer`, `universal-pattern-detector`) con salida 0. El commit en [log.txt](file:///home/cesar/.local/state/minimax-arquitecto/hefesto-obsidian-sync-99c694b10b67/obsidian-ajustes/log.txt) está en español, sin `Co-Authored-By` y acotado a los 2 archivos del plan.
+
+VEREDICTO: APROBADO

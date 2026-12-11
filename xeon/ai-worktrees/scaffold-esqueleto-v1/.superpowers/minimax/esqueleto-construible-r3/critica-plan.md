@@ -1,0 +1,12 @@
+Ya contrasté el plan con el repo. El r3 solo cambia la Tarea 1, paso 6. Esto es lo que revisé:
+
+- **Paso 6 (`COMPOSER_HOME` temporal con `use-github-api:false`).** Los tres paquetes privados se declaran como repos `vcs` con URL `https://github.com/Hefesto-spa/...` (`composer.json:100-113`). Con la API apagada, Composer lee esos repos con git en vez de la API de GitHub; esto concuerda con lo que midió el arquitecto. `COMPOSER_AUTH` sigue llegando por el entorno, así que no hace falta el `auth.json` del `COMPOSER_HOME` real. El temporal se borra siempre (`rm -rf "$h"` va antes del `[ "$r" -eq 0 ]`). Su caché queda dentro de `$h`, y la caché de `~/.cache/composer` no se toca.
+- **Si `update --lock` vuelve a tocar algo** (los `source.url`, los `dist` de los paquetes privados al leerlos con git, o `plugin-api-version`), el `--numstat` del paso 7 lo detecta: `3 2` queda en `6 5` o en otro valor, y la regla general manda parar. Revisé los números esperados. En la rama, el bloque `platform` va en `composer.lock:15101-15104`. Agregar `ext-pdo_mysql` suma una línea y le agrega la coma a la de `php` (+2/−1), y el `content-hash` cambia una línea (+1/−1). Total: 3/2. `composer.json` agrega solo la línea 16 (+1/0).
+- **Estado de partida.** El worktree está limpio en `7c518598`, como dice el plan (el r2 abortó el merge). Existen `revision-4.md` y el plan de origen. La rama de `composer.json` toca la línea 16 y la de develop toca la 23 (`laravel/framework`), así que no deberían chocar. Lo que el plan dice de develop (línea 23 en `^13.46`) no lo revisé: no abrí `origin/develop`.
+- **Lo que no cambió respecto del r2** ya pasó cinco rondas, y la última terminó en SIN_OBJECIONES. No encontré cambios en el código que invaliden las líneas que cita (`ayudas.php:128`, `:145-171`, `:206`, `:243-261`; `ElProyectoGeneradoArrancaTest.php:68`, `:94`, `:132-161`).
+
+Una observación menor, que no bloquea:
+
+1. El paso 6 no dice explícitamente qué hacer si `[ "$r" -eq 0 ]` sale distinto de 0, ni comprueba de forma mecánica la línea `Lock file operations: 0 installs, 0 updates, 0 removals`. Esto ya lo cubren la regla general («Si un paso no da lo que el plan dice… para») y el `--numstat` del paso 7. Si se quiere más claridad, se podría agregar al final del paso 6: «Si sale distinto de 0 o la línea `Lock file operations` no es `0 installs, 0 updates, 0 removals`, para y repórtalo con la salida».
+
+CRITICA: SIN_OBJECIONES

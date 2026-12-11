@@ -1,0 +1,1 @@
+2026-12-11T03:05:00-03:00 bloqueo de verificación funcional Tarea 4: `verificar.sh cobros-conciliacion-r3 4` terminó con código 1 porque `test-aislado.sh` devolvió `Error response from daemon: container 3efb4378ccc3d2913c165d5f81d0720189e1c8c55e9f2cade9040dc2e8e3ace4 is not running`. No se inspeccionan ni reinician contenedores por las reglas del carril. PARA.

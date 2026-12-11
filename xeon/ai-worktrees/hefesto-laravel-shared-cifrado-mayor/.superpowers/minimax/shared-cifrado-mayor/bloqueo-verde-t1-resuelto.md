@@ -1,0 +1,1 @@
+PARA: verde T1

@@ -1,0 +1,8 @@
+Ronda de CAMBIOS (revision-1.md). Notas del arquitecto:
+
+- Ítem 1 (warnings): la causa era el `.env` ausente; phpdotenv avisaba en cada test. Ya está resuelto en el arnés: `pest.sh` monta un archivo de entorno vacío sobre `.env`. No crees `.env` ni toques `pest.sh`. Repite con `verificar.sh` las verificaciones de las tareas 1 a 6 y la final: ahora deben decir literalmente `Tests: N passed`.
+- Ítem 2 (MigracionesPortablesTest): la causa NO es el módulo. Es el patrón latente de `tests/Feature/MigracionesPortablesTest.php::tablasDe()` (línea 71): en MariaDB, `getTableListing()` sin esquema lista todas las bases visibles, y `sistema_test` conserva las tablas del proyecto (`users`…) de cualquier corrida anterior de la suite. Queda como pendiente de otro carril: NO lo corrijas. Haz lo que pide la revisión: reproduce en serie dos veces (suite del módulo, luego `MigracionesPortablesTest`) y deja la evidencia. Para la verificación final 2, vacía antes la base de la suite dentro del mismo comando registrado:
+  `docker exec req-nucleo-mariadb-test mariadb -uroot -praiz_local -e "DROP DATABASE IF EXISTS sistema_test; CREATE DATABASE sistema_test;" && bash .superpowers/minimax/req-nucleo/pest.sh tests/Feature/MigracionesPortablesTest.php tests/Generador/LosTestsDelGeneradorNoViajanTest.php --colors=never`
+  Explica la causa en reporte.md.
+- Ítems 3 y 4: tal como los pide la revisión (test nuevo de la policy con rojo y verde; `lazyById`/`chunkById` en el comando con test de 3 emergencias y bloque chico). Para el bloque chico, lee el tamaño de `config('requerimientos.vencer_lote', 200)` y agrega esa clave al config del módulo.
+- Commit local por cambio en verde. Nada de push.

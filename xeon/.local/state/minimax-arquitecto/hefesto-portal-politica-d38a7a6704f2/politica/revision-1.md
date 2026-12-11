@@ -1,0 +1,3 @@
+# Revisión 1 — compuertas mecánicas
+1. Verificación interrumpida (tarea final): out="$(/home/cesar/bin/carga-segura portal-politica -- php vendor/bin/pest --colors=never tests/Feature/PoliticaDeWorkflowsTest.php tests/Feature/CiHospedadoSinXeonTest.php tests/Feature/RunnerDeCiFijoTest.php tests/Feature/PuertaDeAccesibilidadCiTest.php tests/Feature/PoliticaDeAuditoriaDeDependenciasTest.php tests/Feature/CiInstalaNodeParaGenerarConConsolaTest.php tests/Feature/WorkflowDeDespliegueTest.php 2>&1)"; rc=$?; printf "%s\n" "$out" | tail -4; [ "$rc" -eq 0 ] && printf "%s\n" "$out" | grep -Eq "Tests: +46 (warnings|passed) \(197 assertions\)"
+VEREDICTO: CAMBIOS

@@ -1,0 +1,30 @@
+Revisión de la implementación del carril `icore` (ronda 2 de 4) contra [plan.md](file:///home/cesar/.local/state/minimax-arquitecto/hhs-icore-0d53e1b07df0/icore/plan.md):
+
+### Hallazgos respecto a la ronda anterior
+- Todos los ítems de [revision-1.md](file:///home/cesar/.local/state/minimax-arquitecto/hhs-icore-0d53e1b07df0/icore/revision-1.md) quedaron resueltos: los cambios de las tareas 1–4 están commiteados en español y sin atribución a IA en [log.txt](file:///home/cesar/.local/state/minimax-arquitecto/hhs-icore-0d53e1b07df0/icore/log.txt) (`df3128f`, `b9c792e`, `4f852f4`, `ac36f93`, `e097c1d`), y [verificacion.txt](file:///home/cesar/Dev/worktrees/hhs-icore/.superpowers/minimax/icore/verificacion.txt) registra rojo/verde de las 4 tareas y la verificación final completa.
+
+### Revisión por criterio y seguridad
+- **Alcance y reglas:** [diff.patch](file:///home/cesar/.local/state/minimax-arquitecto/hhs-icore-0d53e1b07df0/icore/diff.patch) modifica únicamente archivos bajo `services/core/`. No toca `docs/`, `deploy/`, `config/`, `web/`, `uv.lock` ni `pyproject.toml`.
+- **Tarea 1 (E, D y TTL de frases):**
+  - [config.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/config.py#L56) y [.env.example](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/.env.example#L42) fijan `owner_tts_floor_ttl_s = 20`.
+  - [actions.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/actions.py#L71-L82) elimina la liberación del piso cuando `voice` falla; el piso vence por TTL.
+  - [actions.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/actions.py#L147-L164) y [alerts.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/alerts.py#L161-L181) publican `event_id` y `camera` en `sentinel/alerts/update`.
+  - [conftest.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/tests/conftest.py#L25-L35) y los tests ajustados separan nombres de cámaras (`entrada`, `trasera`) y zonas (`porton`, `antejardin`, `patio`), manteniendo intactas las aserciones y agregando [test_v2_fixtures_mqtt.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/tests/test_v2_fixtures_mqtt.py) (incluyendo QoS 1 sobre `MqttBus`).
+- **Tarea 2 (B: dos apps y acceso a la PWA):**
+  - [config.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/config.py#L40-L96) agrega `pwa_trust_tailscale_header = False` y `pwa_trusted_peer_ips = ""` con validación estricta a IPs literales.
+  - [identidad.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/identidad.py#L13-L45) exige sesión válida o par TCP de confianza (`request.client.host` sin leer `X-Forwarded-For`, `Forwarded` ni `X-Real-IP`) junto con `pwa_trust_tailscale_header=True`.
+  - [app.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/app.py#L69-L163) separa `api` (8080, con `lifespan`) y `pwa` (8443, sin `lifespan`), aislando `/api*` y `/ready` de la PWA (404 explícito en `/api` y `/api/{resto:path}` para todos los métodos) y las rutas PWA del puerto interno.
+  - [middleware.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/middleware.py#L26) fija `permissions-policy: microphone=(self), camera=()`.
+  - [test_v2_acceso_pwa.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/tests/test_v2_acceso_pwa.py) coincide con el plan y verifica aislamiento de rutas, denegación por defecto, falsificación de cabeceras proxy, atributos de cookies y canje de enlaces.
+- **Tarea 3 (B: dos listeners e imagen):**
+  - [main.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/main.py#L25-L79) levanta los dos `uvicorn.Server` en un solo bucle con `proxy_headers=False`, `server_header=False`, `access_log=False`, `workers=1`, cierre coordinado si cualquiera termina y propagación de excepciones.
+  - [Dockerfile](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/Dockerfile#L25-L29) expone `8080 8443` y el `HEALTHCHECK` verifica ambos puertos (`/ready` en 8080 y `/health` en 8443).
+  - [test_v2_puertos.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/tests/test_v2_puertos.py) y [test_packaging.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/tests/test_packaging.py) prueban por socket real y sobre la configuración/empaquetado lo exigido por el plan.
+- **Tarea 4 (C: fin de sesión del agente y `handback`):**
+  - [core.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/core.py#L72) suscribe `sentinel/agent/status` hacia [`fin_del_agente`](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/core.py#L173-L193), que valida `state == "ended"`, `generation` entero no booleano, coincidencia de cámara y suelta el piso `"bot"` sin registrar el payload.
+  - [floor.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/floor.py#L84-L105) implementa `ceder_al_bot` bajo candado exigiendo titular `"owner"`, misma cámara y generación vigente tras aplicar vencimiento.
+  - [actions.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/actions.py#L91-L111) y [pwa.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/src/sentinel_core/pwa.py#L56-L128) exponen `POST /pwa/audio/floor/handback` con identidad + CSRF, validación `extra="forbid"`, verificación de cámara declarada, reversión del piso a `idle` y 503 si falla la publicación en `sentinel/agent/control`.
+  - [test_v2_piso.py](file:///home/cesar/Dev/worktrees/hhs-icore/services/core/tests/test_v2_piso.py) cubre todos los casos de aceptación y borde.
+- **Verificación reportada:** En [verificacion.txt](file:///home/cesar/Dev/worktrees/hhs-icore/.superpowers/minimax/icore/verificacion.txt#L4418-L4492), la corrida final reporta `uv lock --check` ok, `472 passed`, `ruff check` y `ruff format --check` limpios, `mypy` sin errores, `red-team-fuzzer` con `0 ALTO, 0 MEDIO` y `universal-pattern-detector --with-semgrep` con `0 ALTO, 0 MEDIO, 5 BAJO` (salida 0).
+
+VEREDICTO: APROBADO

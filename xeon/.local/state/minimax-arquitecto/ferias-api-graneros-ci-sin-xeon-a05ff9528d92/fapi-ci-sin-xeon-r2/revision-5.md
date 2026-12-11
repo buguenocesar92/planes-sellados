@@ -1,0 +1,10 @@
+1. [REPETIDO] `.superpowers/minimax/fapi-ci-sin-xeon-r2/verificacion.txt:55-70,114-121`: la verificación de cobertura no coincide con el bloque corregido del plan: ejecuta el detector sobre YAML, obtiene `0 archivos analizados` y termina con código 1; tampoco registra `COBERTURA_OK: 5 archivos; red-team=5, actionlint=4, universal-pattern-detector=1`. Corrección: ejecutar el bloque compatible del plan —`actionlint` para los cuatro YAML, `universal-pattern-detector --todo --json` solo para el PHP y `red-team-fuzzer` sobre los cinco— con código 0 y registrar exactamente esa salida.
+
+2. [REPETIDO] `.superpowers/minimax/fapi-ci-sin-xeon-r2/verificacion.txt:122-126`: no se ejecuta ni se registra el comando Pest exigido para `tests/Unit/CiSinXeonTest.php`; solo se consulta un log remoto de la suite completa (`4831 passed`), sin demostrar `2 passed` para este archivo. Corrección: ejecutar `composer install --no-interaction --prefer-dist` y `php -d memory_limit=1G ./vendor/bin/pest tests/Unit/CiSinXeonTest.php`, registrando código 0 y `2 passed`.
+
+VEREDICTO: CAMBIOS
+1. [REPETIDO] `.superpowers/minimax/fapi-ci-sin-xeon-r2/verificacion.txt:55-70,114-121`: la verificación de cobertura no coincide con el bloque corregido del plan: ejecuta el detector sobre YAML, obtiene `0 archivos analizados` y termina con código 1; tampoco registra `COBERTURA_OK: 5 archivos; red-team=5, actionlint=4, universal-pattern-detector=1`. Corrección: ejecutar el bloque compatible del plan —`actionlint` para los cuatro YAML, `universal-pattern-detector --todo --json` solo para el PHP y `red-team-fuzzer` sobre los cinco— con código 0 y registrar exactamente esa salida.
+
+2. [REPETIDO] `.superpowers/minimax/fapi-ci-sin-xeon-r2/verificacion.txt:122-126`: no se ejecuta ni se registra el comando Pest exigido para `tests/Unit/CiSinXeonTest.php`; solo se consulta un log remoto de la suite completa (`4831 passed`), sin demostrar `2 passed` para este archivo. Corrección: ejecutar `composer install --no-interaction --prefer-dist` y `php -d memory_limit=1G ./vendor/bin/pest tests/Unit/CiSinXeonTest.php`, registrando código 0 y `2 passed`.
+
+VEREDICTO: CAMBIOS

@@ -1,0 +1,6 @@
+1. `app/Http/Middleware/SnapshotDeLivewireBienFormado.php:58` — `($componente['calls'] ?? [])` convierte un `calls` presente con valor `null` en `[]`, aceptándolo aunque el plan exige que, si existe, sea array. Los tests tampoco cubren este caso (`tests/Feature/Seguridad/SnapshotDeLivewireMalformadoTest.php:164`). Corrección esperada: distinguir ausencia con `array_key_exists`; aceptar `[]` solo cuando la clave no existe y rechazar cualquier valor presente que no sea array. Añadir un test con `calls => null` —y preferiblemente otro valor no-array— que compruebe 404 exacto y aumento del limitador en 1.
+
+VEREDICTO: CAMBIOS
+1. `app/Http/Middleware/SnapshotDeLivewireBienFormado.php:58` — `($componente['calls'] ?? [])` convierte un `calls` presente con valor `null` en `[]`, aceptándolo aunque el plan exige que, si existe, sea array. Los tests tampoco cubren este caso (`tests/Feature/Seguridad/SnapshotDeLivewireMalformadoTest.php:164`). Corrección esperada: distinguir ausencia con `array_key_exists`; aceptar `[]` solo cuando la clave no existe y rechazar cualquier valor presente que no sea array. Añadir un test con `calls => null` —y preferiblemente otro valor no-array— que compruebe 404 exacto y aumento del limitador en 1.
+
+VEREDICTO: CAMBIOS

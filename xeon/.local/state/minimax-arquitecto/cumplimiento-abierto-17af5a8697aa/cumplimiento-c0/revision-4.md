@@ -1,0 +1,14 @@
+Los tres ítems de la revisión anterior siguen corregidos.
+
+1. [privado/sala-limpia/caja.sh:80](/home/cesar/Dev/personal/cumplimiento-abierto/privado/sala-limpia/caja.sh:80) — La ruta se valida solo textualmente antes del `bind`. Un enlace simbólico ubicado en una ruta permitida puede resolver hacia `~/Dev` u otra zona vedada y exponerla dentro de la caja. Debe resolverse cada ruta existente con `realpath -e`, fallar cerrado si no puede resolverse, validar también el destino canónico y usarlo como origen del montaje. [privado/pruebas/caja.bats:113](/home/cesar/Dev/personal/cumplimiento-abierto/privado/pruebas/caja.bats:113) debe añadir un caso con un enlace desde una ruta permitida hacia `~/Dev`, exigiendo salida 2 y el número de línea.
+
+2. [privado/sala-limpia/caja.sh:96](/home/cesar/Dev/personal/cumplimiento-abierto/privado/sala-limpia/caja.sh:96) — `compgen -e` propaga cualquier variable cuyo nombre empiece por `CUMPLIMIENTO_PRUEBAS_`; una variable homónima no utilizada por el proyecto puede filtrar un secreto del anfitrión. Debe reemplazarse por una lista fija con las seis variables que consume `ConexionDePrueba`: `MOTOR`, `HOST`, `PUERTO`, `BASE`, `USUARIO` y `CLAVE`. [privado/pruebas/caja.bats:78](/home/cesar/Dev/personal/cumplimiento-abierto/privado/pruebas/caja.bats:78) debe comprobar que una variable adicional con ese prefijo no aparece dentro de la caja, manteniendo la prueba positiva de una variable admitida.
+
+VEREDICTO: CAMBIOS
+Los tres ítems de la revisión anterior siguen corregidos.
+
+1. [privado/sala-limpia/caja.sh:80](/home/cesar/Dev/personal/cumplimiento-abierto/privado/sala-limpia/caja.sh:80) — La ruta se valida solo textualmente antes del `bind`. Un enlace simbólico ubicado en una ruta permitida puede resolver hacia `~/Dev` u otra zona vedada y exponerla dentro de la caja. Debe resolverse cada ruta existente con `realpath -e`, fallar cerrado si no puede resolverse, validar también el destino canónico y usarlo como origen del montaje. [privado/pruebas/caja.bats:113](/home/cesar/Dev/personal/cumplimiento-abierto/privado/pruebas/caja.bats:113) debe añadir un caso con un enlace desde una ruta permitida hacia `~/Dev`, exigiendo salida 2 y el número de línea.
+
+2. [privado/sala-limpia/caja.sh:96](/home/cesar/Dev/personal/cumplimiento-abierto/privado/sala-limpia/caja.sh:96) — `compgen -e` propaga cualquier variable cuyo nombre empiece por `CUMPLIMIENTO_PRUEBAS_`; una variable homónima no utilizada por el proyecto puede filtrar un secreto del anfitrión. Debe reemplazarse por una lista fija con las seis variables que consume `ConexionDePrueba`: `MOTOR`, `HOST`, `PUERTO`, `BASE`, `USUARIO` y `CLAVE`. [privado/pruebas/caja.bats:78](/home/cesar/Dev/personal/cumplimiento-abierto/privado/pruebas/caja.bats:78) debe comprobar que una variable adicional con ese prefijo no aparece dentro de la caja, manteniendo la prueba positiva de una variable admitida.
+
+VEREDICTO: CAMBIOS

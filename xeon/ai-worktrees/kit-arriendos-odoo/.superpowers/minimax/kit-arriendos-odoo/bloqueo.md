@@ -1,0 +1,1 @@
+2026-12-06T16:12:35-03:00 verificar.sh: bloque abierto en verificacion.txt (línea 135: ### VERIFICAR inicio tarea=1 rojo=0 cmd=~/bin/carga-segura kit-arriendos-odoo-t1 -- python3 -m pytest -p no:cacheprovider tests/test_estructura_kit.py): la verificación anterior se cortó. No se anexa nada: rehaz con un slug r2 y evidencia desde cero.

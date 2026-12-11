@@ -1,0 +1,1 @@
+Ronda archivada (bloqueo 2): PHPStan con PHP 8.5 da 2 errores previos en app/ (con el 8.4 del CI da 0), y el job servicios, que solo usa paquetes públicos, no debe recibir el secreto. El plan pasa a PHPStan con el php 8.4 del host y a github.token en servicios; se rehízo todo desde origin/develop.

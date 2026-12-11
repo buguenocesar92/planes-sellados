@@ -1,0 +1,6 @@
+1. `presets/modulos/requerimientos/src/Consola/CifrarRespuestas.php:42` y `:78`: si un `UPDATE` falla, la `QueryException` queda sin capturar. Laravel interpola los bindings en el mensaje, lo reporta y lo muestra por consola; eso expone el cifrado al cifrar y el texto claro con `--revertir`, incumpliendo “nunca imprime ni registra `respuesta`”. Capturar estos fallos dentro del comando, devolver código `1` con un mensaje fijo que no incluya excepción, SQL ni bindings, conservar el rollback de `--revertir`, y agregar pruebas que provoquen un fallo de escritura en ambos modos y demuestren que no aparece ningún valor de `respuesta`.
+
+VEREDICTO: CAMBIOS
+1. `presets/modulos/requerimientos/src/Consola/CifrarRespuestas.php:42` y `:78`: si un `UPDATE` falla, la `QueryException` queda sin capturar. Laravel interpola los bindings en el mensaje, lo reporta y lo muestra por consola; eso expone el cifrado al cifrar y el texto claro con `--revertir`, incumpliendo “nunca imprime ni registra `respuesta`”. Capturar estos fallos dentro del comando, devolver código `1` con un mensaje fijo que no incluya excepción, SQL ni bindings, conservar el rollback de `--revertir`, y agregar pruebas que provoquen un fallo de escritura en ambos modos y demuestren que no aparece ningún valor de `respuesta`.
+
+VEREDICTO: CAMBIOS

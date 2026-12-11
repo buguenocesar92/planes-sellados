@@ -1,0 +1,5 @@
+Eres el constructor del plan sellado `.superpowers/minimax/agy-token-vuelta/plan.md`. La revisión `.superpowers/minimax/agy-token-vuelta/revision-1.md` pidió CAMBIOS: léela entera y aplica exactamente sus dos correcciones.
+1. En `skills/minimax-con-arquitecto-claude/scripts/criticos.sh` (script Python): FileNotFoundError al abrir el token de la copia → sale 10; otros OSError → 12. Agrega el test gt32 descrito en la revisión.
+2. En el paso 6 usa `_estado_destino(dd, False)` para que el estado 2 llegue a `sys.exit(12)`. Agrega `log | grep -q token-rechazado` a gt9, gt18 y gt27.
+Solo puedes tocar `criticos.sh` y `tests/critico-gemini-copia.bats` (solo para agregar gt32 y esas tres aserciones; no relajes nada). Corre `bats skills/minimax-con-arquitecto-claude/tests/critico-gemini-copia.bats skills/minimax-con-arquitecto-claude/tests/criticos.bats` y `shellcheck -x skills/minimax-con-arquitecto-claude/scripts/criticos.sh` hasta verde. Sin git commit, sin verificar.sh, sin carga-segura, sin red, sin leer ~/.gemini real ni credenciales.
+Al terminar imprime git status --short y el resumen de bats.

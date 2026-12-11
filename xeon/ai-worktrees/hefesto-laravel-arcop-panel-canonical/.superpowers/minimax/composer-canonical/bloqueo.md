@@ -1,0 +1,1 @@
+2026-12-07T23:45:33-03:00 verificar.sh: bloque abierto en verificacion.txt (línea 1: ### VERIFICAR inicio tarea=1 rojo=1 cmd=~/bin/carga-segura canon-arcop-panel -- vendor/bin/pest --colors=never tests/RepositoriosCanonicosTest.php): la verificación anterior se cortó. No se anexa nada: rehaz con un slug r2 y evidencia desde cero.

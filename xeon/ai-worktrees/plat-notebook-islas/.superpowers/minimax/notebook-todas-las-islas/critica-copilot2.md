@@ -1,0 +1,13 @@
+cuenta=cbuguenom3lla (Copilot cuenta 2, gh-student2) modelo=auto casa=GPT/Copilot
+fecha: 2026-12-09T17:36:37-03:00 contexto: git archive HEAD bd5f2b1 + .superpowers/minimax/notebook-todas-las-islas/plan.md
+---
+- **[FONDO]** La Tarea 4 contiene nombres contradictorios. Para `app-rrhh`, `app-inventario`, `app-accesos` y `app-dispositivos`, las filas propuestas usan sufijos `-graneros`, pero `deploy/respaldos/islas.conf:14-15` define nombres `rrhh`, `inventario`, `registro-accesos` y `dispositivos`. El propio bucle posterior del plan los compararía con `islas.conf:8-15`, por lo que el ejecutor puede escribir documentación que haga fallar su test o dejar nombres operativamente incorrectos.
+- **[FONDO]** La Tarea 5 declara que 23 y 24 son parciales y que no se purga nada con una copia parcial, pero `revisar_rsync` solo establece `PARCIAL` para 23 (`plan.md:672-681`). Para 24, la purga se ejecutará normalmente y el estado parcial previo se borrará al final. Falta el test de rsync 24 y la implementación propuesta no cumple su propia regla.
+- **[FONDO]** La opción de seguridad de `root:<isla>` no queda garantizada: `chown "root:$isla" "$dir" 2>/dev/null || true` conserva el fallo silencioso (`plan.md:421` y patrón de `respaldo-graneros.sh:61`). Si `chown` falla, el script cambia `chmod 750` y sigue adelante con el directorio probablemente todavía propiedad de la isla. El test sólo inspecciona texto y no detectaría esa condición.
+- **[FONDO]** El test de los diez assets sólo cuenta líneas y nombres exactos (`plan.md:63-75`). No demuestra que se copie la media. En concreto, `app-accesos` usa el volumen `registro-accesos-graneros_storage`; el diagnóstico dice que hoy no tiene el subdirectorio `app/` y que `snapshot()` entonces lo omite (`plan.md:23`). El plan añade un `snapshot` con subdirectorio `app` implícito, pero no define `.` para copiar el volumen completo si `app/` no existe.
+- **[FORMA]** Todos los comandos finales usan `$S/verificar.sh`, pero el plan no define qué es `$S` y no existe `verificar.sh` en el repositorio worktree. Tal como están escritos, los comandos fallarán si `$S` está vacío o no coincide con una ruta externa conocida.
+- **[FORMA]** Falta actualizar `deploy/respaldos/systemd/respaldo-assets.service:2-3`, que sigue describiendo los snapshots como semanales, aunque el timer real ya es diario (`deploy/respaldos/systemd/respaldo-assets.timer:8-12`).
+
+CRITICA: OBJECIONES
+--- rc=0
+stderr: Warning: Skipped workspace MCP servers (.mcp.json) because the folder "/home/cesar/ai-worktrees/_planes/tmp/cp2.81pPSu" is not trusted. To load them without approving all tools, add the folder to "trustedFolders" in /home/cesar/.copilot/config.json. COPILOT_ALLOW_ALL=true also trusts it, but approves all tools.

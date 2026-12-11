@@ -1,0 +1,3 @@
+# Revisión 1 — compuertas mecánicas
+1. Verificación en rojo (tarea final, exit 1): gh pr checks 26 -R Hefesto-spa/hefesto-laravel-ui --watch --interval 60 && test "$(gh pr view 26 -R Hefesto-spa/hefesto-laravel-ui --json headRefOid -q .headRefOid)" = "$(git rev-parse HEAD)" && b="$(gh pr checks 26 -R Hefesto-spa/hefesto-laravel-ui --json bucket -q ".[].bucket")" && test -n "$b" && ! printf "%s\n" "$b" | grep -vqxE "pass|skipping" && test "$(gh pr checks 26 -R Hefesto-spa/hefesto-laravel-ui --json name,bucket -q ".[] | select(.name == \"Bancos de navegador\") | .bucket")" = pass
+VEREDICTO: CAMBIOS

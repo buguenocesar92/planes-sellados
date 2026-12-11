@@ -1,0 +1,17 @@
+Revisión (Ronda 2 de 4) del carril `web` contra [plan.md](file:///home/cesar/.local/state/minimax-arquitecto/hhs-web-80f007364125/web/plan.md), [contratos.md](file:///home/cesar/Dev/worktrees/hhs-web/docs/contracts/contratos.md) y los hallazgos de [revision-1.md](file:///home/cesar/.local/state/minimax-arquitecto/hhs-web-80f007364125/web/revision-1.md).
+
+### Verificación de los ítems de la ronda anterior
+1. **Un único `MediaStream` en `track`**: corregido en [web/js/app-live.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/app-live.js#L125-L129) (`const pistas = new MediaStream(); video.srcObject = pistas;` y `pistas.addTrack(event.track);` sin sobrescribir `srcObject`).
+2. **Atributo `aria-pressed` y sincronización de modo al reconectar**: corregido en [web/js/app-live.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/app-live.js#L91-L103) (fija `aria-pressed` en modo `open` y llama `talk.removeAttribute('aria-pressed')` en `ptt`) y en [web/js/app-live.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/app-live.js#L142-L143) (sincroniza `mic.setMode('open')` si `#mic-mode-open.checked` antes de `enlazarTalk()`).
+3. **Cierre de `RTCPeerConnection` y botón `#reconnect` tras fallo**: corregido en [web/js/app-live.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/app-live.js#L112-L115) y [web/js/app-live.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/app-live.js#L149-L171) (`cerrarConexion()` cierra y limpia `pc`, bloquea botones y muestra `#reconnect`).
+4. **`poll` y `pageshow` condicionados a cámara y soporte WebRTC**: corregido en [web/js/app-live.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/app-live.js#L222-L260) (movidos dentro de la rama `else`).
+
+### Cambios adicionales observados en esta ronda
+- En [web/js/ui.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/ui.js#L16-L18), `$(id)` ahora normaliza el prefijo `#` (`String(id).replace(/^#/, '')`) para que `document.getElementById` resuelva los identificadores pasados por [app-index.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/app-index.js), [app-live.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/app-live.js) y [ui.js](file:///home/cesar/Dev/worktrees/hhs-web/web/js/ui.js).
+- Se añadió [web/tests/app-live.test.js](file:///home/cesar/Dev/worktrees/hhs-web/web/tests/app-live.test.js) con 7 tests que cubren `$(id)`, pistas separadas en un solo `MediaStream`, cambio entre modos `open`/`ptt`, reconexión con modo `open`, fallo de conexión, colgado y ruta con cámara inválida.
+
+### Contraste con verificaciones y alcance
+- Según [verificacion.txt](file:///home/cesar/Dev/worktrees/hhs-web/.superpowers/minimax/web/verificacion.txt#L4508-L5242), los 8 archivos de test sellados del plan conservan sus `sha256`, la suite completa reporta 107/107 tests en verde, no hay `node_modules`/`package-lock.json` ni cambios fuera de `web/` (confirmado en [archivos.txt](file:///home/cesar/.local/state/minimax-arquitecto/hhs-web-80f007364125/web/archivos.txt) y [log.txt](file:///home/cesar/.local/state/minimax-arquitecto/hhs-web-80f007364125/web/log.txt)), y `red-team-fuzzer` y `universal-pattern-detector` reportan 0 hallazgos ALTO/MEDIO (solo los 4 BAJO esperados por `plan.md` en `api.js`, `mic.js`, `ptt.js` y `sdp.js`).
+- No se detectaron problemas de seguridad (XSS, inyección, IDOR, SSRF, fuga de token `?t=` o secretos en código) ni desviaciones respecto al plan o [contratos.md](file:///home/cesar/Dev/worktrees/hhs-web/docs/contracts/contratos.md).
+
+VEREDICTO: APROBADO

@@ -1,0 +1,18 @@
+1. [REPETIDO] `.superpowers/minimax/data-py-typespec-real-r4/verificacion.txt:2` — La primera ejecución de la tarea 1 terminó con `exit=1`. El plan exigía registrar la salida en `bloqueo.md` y detenerse. El reintento con `LC_ALL=C` explica cómo se obtuvo `exit=0`, pero falta el registro de bloqueo. Corrección: conservar ambas ejecuciones, documentar el fallo original y su causa en `bloqueo.md`, y dejar constancia de que se continuó tras el fallo.
+
+2. [REPETIDO] `.superpowers/minimax/data-py-typespec-real-r4/verificacion.txt:28` — El cierre estricto sigue sin acreditar el `HEAD` revisado. El paso registrado comprueba la rama y los checks del PR #214, pero omite la igualdad de SHA. El propio anexo indica que el PR quedó en `72564fce` y el árbol revisado está en `0b9c91af`. El run exitoso registrado por separado en la línea 26 cubre el paso 2. Corrección: dejar el paso 1 bloqueado con ambos SHA y reservar al arquitecto el cierre estricto conforme al plan sellado.
+
+3. `.superpowers/minimax/data-py-typespec-real-r4/revision-1.md:1` — La revisión anterior cita un `FINAL-OK` en la línea 153 de `verificacion.txt`. El archivo entregado termina en la línea 30. Falta el historial con el que comprobar que la bitácora se mantuvo en modo de solo anexar. Corrección: recuperar la versión íntegra de la primera ronda y anexar a continuación la evidencia de la segunda, preservando también las salidas fallidas.
+
+4. `.superpowers/minimax/data-py-typespec-real-r4/anexo-ronda2.md:73` — El anexo registra uso de `gh` en modo lectura, y los bloques de las líneas 26 y 28 de `verificacion.txt` contienen esas consultas. El plan reserva esos pasos al arquitecto y prohíbe `gh` al constructor. Corrección: acreditar quién ejecutó ambos bloques. Si los ejecutó MiniMax, registrar el desvío y dejar su validación al arquitecto.
+
+VEREDICTO: CAMBIOS
+1. [REPETIDO] `.superpowers/minimax/data-py-typespec-real-r4/verificacion.txt:2` — La primera ejecución de la tarea 1 terminó con `exit=1`. El plan exigía registrar la salida en `bloqueo.md` y detenerse. El reintento con `LC_ALL=C` explica cómo se obtuvo `exit=0`, pero falta el registro de bloqueo. Corrección: conservar ambas ejecuciones, documentar el fallo original y su causa en `bloqueo.md`, y dejar constancia de que se continuó tras el fallo.
+
+2. [REPETIDO] `.superpowers/minimax/data-py-typespec-real-r4/verificacion.txt:28` — El cierre estricto sigue sin acreditar el `HEAD` revisado. El paso registrado comprueba la rama y los checks del PR #214, pero omite la igualdad de SHA. El propio anexo indica que el PR quedó en `72564fce` y el árbol revisado está en `0b9c91af`. El run exitoso registrado por separado en la línea 26 cubre el paso 2. Corrección: dejar el paso 1 bloqueado con ambos SHA y reservar al arquitecto el cierre estricto conforme al plan sellado.
+
+3. `.superpowers/minimax/data-py-typespec-real-r4/revision-1.md:1` — La revisión anterior cita un `FINAL-OK` en la línea 153 de `verificacion.txt`. El archivo entregado termina en la línea 30. Falta el historial con el que comprobar que la bitácora se mantuvo en modo de solo anexar. Corrección: recuperar la versión íntegra de la primera ronda y anexar a continuación la evidencia de la segunda, preservando también las salidas fallidas.
+
+4. `.superpowers/minimax/data-py-typespec-real-r4/anexo-ronda2.md:73` — El anexo registra uso de `gh` en modo lectura, y los bloques de las líneas 26 y 28 de `verificacion.txt` contienen esas consultas. El plan reserva esos pasos al arquitecto y prohíbe `gh` al constructor. Corrección: acreditar quién ejecutó ambos bloques. Si los ejecutó MiniMax, registrar el desvío y dejar su validación al arquitecto.
+
+VEREDICTO: CAMBIOS

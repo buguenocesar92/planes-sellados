@@ -1,0 +1,9 @@
+cuenta=cbuguenom3lla (Copilot cuenta 2, gh-student2) modelo=auto casa=GPT/Copilot
+fecha: 2026-12-09T17:34:29-03:00 contexto: git archive HEAD a0f3db8 + .superpowers/minimax/minimax-entorno-minimo-r3/plan.md .superpowers/minimax/minimax-entorno-minimo-r3/aislado.sh .superpowers/minimax/minimax-entorno-minimo-r3/landlock.py .superpowers/minimax/minimax-entorno-minimo-r3/sonda.sh .superpowers/minimax/minimax-entorno-minimo-r3/humo.sh .superpowers/minimax/minimax-entorno-minimo-r3/critica-opus-agy-v18.md .superpowers/minimax/minimax-entorno-minimo-r3/critica-opus-agy-v19.md
+---
+1. **La credencial de Claude sigue expuesta al constructor.** El plan dice que oculta las keys, pero copia una credencial utilizable a `claude-cfg` y la monta en el HOME del constructor (`plan.md:42,54,72`; `aislado.sh:20,45`). El modo `600` no la protege de los comandos ejecutados por el mismo usuario; la detección posterior del log (`plan.md:92`) no impide leerla ni exfiltrarla. **Corrección:** no montar una credencial válida en el entorno de herramientas; usar un intermediario fuera del sandbox que gestione la autenticación sin revelar el secreto, o detener la fase si no puede hacerse.
+
+2. **La salida de red permite exfiltración a destinos arbitrarios.** Landlock limita puertos, no IP ni destino (`landlock.py:109-116,146-153`); el lanzador permite TCP a `443,53` (`aislado.sh:50-51`). La comprobación de puertos en escucha del host (`plan.md:85`) solo cubre servicios locales, no conexiones a la LAN, tailnet o Internet, riesgo que el propio plan reconoce (`plan.md:56-60`). **Corrección:** bloquear conexiones directas y canalizar API y DNS por un proxy controlado con destinos permitidos; añadir pruebas de aceptación que demuestren que la API funciona y que un destino no autorizado no es alcanzable.
+
+CRITICA: OBJECIONES
+--- rc=0

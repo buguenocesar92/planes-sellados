@@ -1,0 +1,1 @@
+SUPERADO por rescate-compose-develop-r2 (4-dic): la compuerta rechazó el verde de Requerimientos en sqlite (ver decisiones.md). La construcción (ca88bb7a, 9df97d1b) se re-verifica en r2 sin reconstruir.

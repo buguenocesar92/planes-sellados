@@ -1,0 +1,30 @@
+1. `app/Http/Controllers/Ferias/InscripcionController.php:314-335`, `app/Ferias/Contratos/RepositorioFerias.php:494-523`, `tests/Feature/Ferias/CupoInscripcionesApiTest.php:78-109`: no se implementó el cupo atómico del plan. Se lee el contador y luego se llama `crearInscripcion()`, dejando una carrera; además el contador se cobra al confirmar y se agregó lista de espera, comportamiento no contemplado. La prueba incluso espera tres altas sin confirmar y contador `0`. Debe existir `ResultadoCupo`/`crearInscripcionConCupo()`, escribir inscripción, contacto y contador en el mismo commit CAS, devolver 409 al agotarse y probar la concurrencia.
+
+2. `app/Ferias/ConfiguracionFormulario.php:128-133,383-389`, `app/Console/Commands/FormularioCrear.php:52-57`, `tests/Unit/Ferias/ConfiguracionFormularioTest.php:248-260`: se cambió el contrato: cualquier otra clave desactiva edad y género, y crear sin configuración los deja en `false`. El plan exige que ausentes, `null` y `[]` usen `['edad'=>true,'genero'=>true]`. Eliminar la lógica `conConfiguracion` y usar `desdeArreglo([])` al crear.
+
+3. `app/Ferias/ConfiguracionFormulario.php:139-146`, `tests/Feature/Ferias/FormularioDinamicoApiTest.php:103-113`, `tests/Unit/Ferias/ConfiguracionFormularioTest.php:268-284`: se impone que Graneros siempre esté excluida. El plan permite explícitamente `comunasExcluidas: []` y la prueba sellada espera aceptar Graneros en ese caso. Quitar esa validación adicional y dejar que `permiteComuna()` aplique exactamente las listas configuradas.
+
+4. `app/Ferias/ConfiguracionFormulario.php:44-59,648-667`, `tests/Unit/Ferias/ConfiguracionFormularioTest.php:233-245`: `rut`, `run` y `rsh` se tratan como palabras exactas, aunque el plan exige rechazar cualquier palabra que empiece por esos términos. La implementación y las pruebas deben volver a la lista negra y comparación por prefijo especificadas; `ruta_llegada` no debe ser una excepción inventada por la implementación.
+
+5. `app/Ferias/ConfiguracionFormulario.php:111-125`: en modo estricto un `null` produce error, pero el plan dice que una clave ausente o `null` usa su valor por omisión. Eliminar este rechazo y agregar prueba para `null` en configuración estricta.
+
+6. `app/Ferias/Firebase/FirestoreRest.php:71-77,98-105`, `tests/Fakes/RepositorioFeriasEnMemoria.php:88-95,113-115`: con `FERIAS_TENANT_ID` vacío se omite el filtro de tenant y el catálogo puede listar formularios sin feria de otros tenants. Debe fallar cerrado o validar siempre los formularios sin feria mediante `FormularioSinFeria::delTenant()`, con prueba de tenant no configurado.
+
+7. `/home/cesar/Dev/muni/.worktrees/api-sinferia-20261106/.superpowers/minimax/api-formulario-sin-feria/verificacion.txt:1626`, `/home/cesar/.local/state/minimax-arquitecto/api-sinferia-20261106-93111f29e636/api-formulario-sin-feria/status.txt:1`: no hay evidencia de `sesion soltar .` ni de un `git status` final completo; `status.txt` solo informa sobre archivos sin rastrear. Registrar el cierre exigido por la Tarea 6.
+
+VEREDICTO: CAMBIOS
+1. `app/Http/Controllers/Ferias/InscripcionController.php:314-335`, `app/Ferias/Contratos/RepositorioFerias.php:494-523`, `tests/Feature/Ferias/CupoInscripcionesApiTest.php:78-109`: no se implementó el cupo atómico del plan. Se lee el contador y luego se llama `crearInscripcion()`, dejando una carrera; además el contador se cobra al confirmar y se agregó lista de espera, comportamiento no contemplado. La prueba incluso espera tres altas sin confirmar y contador `0`. Debe existir `ResultadoCupo`/`crearInscripcionConCupo()`, escribir inscripción, contacto y contador en el mismo commit CAS, devolver 409 al agotarse y probar la concurrencia.
+
+2. `app/Ferias/ConfiguracionFormulario.php:128-133,383-389`, `app/Console/Commands/FormularioCrear.php:52-57`, `tests/Unit/Ferias/ConfiguracionFormularioTest.php:248-260`: se cambió el contrato: cualquier otra clave desactiva edad y género, y crear sin configuración los deja en `false`. El plan exige que ausentes, `null` y `[]` usen `['edad'=>true,'genero'=>true]`. Eliminar la lógica `conConfiguracion` y usar `desdeArreglo([])` al crear.
+
+3. `app/Ferias/ConfiguracionFormulario.php:139-146`, `tests/Feature/Ferias/FormularioDinamicoApiTest.php:103-113`, `tests/Unit/Ferias/ConfiguracionFormularioTest.php:268-284`: se impone que Graneros siempre esté excluida. El plan permite explícitamente `comunasExcluidas: []` y la prueba sellada espera aceptar Graneros en ese caso. Quitar esa validación adicional y dejar que `permiteComuna()` aplique exactamente las listas configuradas.
+
+4. `app/Ferias/ConfiguracionFormulario.php:44-59,648-667`, `tests/Unit/Ferias/ConfiguracionFormularioTest.php:233-245`: `rut`, `run` y `rsh` se tratan como palabras exactas, aunque el plan exige rechazar cualquier palabra que empiece por esos términos. La implementación y las pruebas deben volver a la lista negra y comparación por prefijo especificadas; `ruta_llegada` no debe ser una excepción inventada por la implementación.
+
+5. `app/Ferias/ConfiguracionFormulario.php:111-125`: en modo estricto un `null` produce error, pero el plan dice que una clave ausente o `null` usa su valor por omisión. Eliminar este rechazo y agregar prueba para `null` en configuración estricta.
+
+6. `app/Ferias/Firebase/FirestoreRest.php:71-77,98-105`, `tests/Fakes/RepositorioFeriasEnMemoria.php:88-95,113-115`: con `FERIAS_TENANT_ID` vacío se omite el filtro de tenant y el catálogo puede listar formularios sin feria de otros tenants. Debe fallar cerrado o validar siempre los formularios sin feria mediante `FormularioSinFeria::delTenant()`, con prueba de tenant no configurado.
+
+7. `/home/cesar/Dev/muni/.worktrees/api-sinferia-20261106/.superpowers/minimax/api-formulario-sin-feria/verificacion.txt:1626`, `/home/cesar/.local/state/minimax-arquitecto/api-sinferia-20261106-93111f29e636/api-formulario-sin-feria/status.txt:1`: no hay evidencia de `sesion soltar .` ni de un `git status` final completo; `status.txt` solo informa sobre archivos sin rastrear. Registrar el cierre exigido por la Tarea 6.
+
+VEREDICTO: CAMBIOS

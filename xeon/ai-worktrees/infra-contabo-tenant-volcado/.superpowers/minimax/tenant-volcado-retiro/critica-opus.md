@@ -1,0 +1,24 @@
+## Plan 3a: `tenant-volcado-retiro` (plan.md + anexo)
+
+1. **Alta: "volcado siempre antes de borrar" no lo exige el host.** Evidencia: nada en el plan bloquea `tenant-host-remove` (`ops-dispatch:163`, `:245`), `coolify borrar-servicio`/`borrar-proyecto` (`ops-dispatch:204`) ni `hefesto-purga aprobar` sin un volcado. "Lo que necesita César" (plan.md:1678-1679) afirma "no se borra sin volcado", y eso es falso si n8n se equivoca o está comprometido. **Corrección:** haz que `hefesto-tenant-disco quitar`, cuando lo llama `tenant-host-remove` vía ops-dispatch, salga 1 con `sin_volcado_retiro` si no existe `/var/lib/hefesto/retiro/<id>/estado.json` ni una constancia. Agrega el test en `tests/ops-dispatch-retiro.bats` y corrige la frase del plan.
+
+2. **Alta: el anexo contradice una regla del plan, y su test no puede pasar tal como está escrito.** Evidencia:
+   - El anexo:7-9 exige que `.gitignore` cubra `*.age-identity` y `llavero-offline*`, pero plan.md:1642 prohíbe tocar `.gitignore`.
+   - "Ningún archivo versionado contiene `AGE-SECRET-KEY-`" ya falla en la base: `git grep` lo encuentra en `.gitleaks.toml`, `docs/superpowers/specs/2026-09-30-secretos-design.md`, `tests/servidor/verificar-tenants-host.sh`, `tests/tenants-host.bats` y otros. También lo tendrán `scripts/retiro-llavero.sh` y `tests/retiro-llavero.bats`, del propio plan.
+
+   **Corrección:** autoriza explícitamente editar `.gitignore` solo para esas dos líneas. Escribe el test con la clave completa (`git grep -nE 'AGE-SECRET-KEY-1[0-9A-Z]{58}'` sin resultados, salvo líneas con `gitleaks:allow`), no con el prefijo.
+
+3. **Media: la exigencia del anexo sobre el llavero es ambigua.** Evidencia: el anexo:9 dice "`retiro-llavero.sh` se niega a escribir una identidad dentro del árbol del repo". Por diseño, el script escribe `tenants/<id>.age.key.age` dentro del repo (plan.md:1367-1369) y nunca escribe identidades del llavero. **Corrección:** precisa que debe negarse si `RETIRO_LLAVERO_DIR` contiene algún archivo con `AGE-SECRET-KEY-1…` en claro o con extensión `.age-identity`, y que los `*.age.key.age` siguen permitidos. Agrega ese test.
+
+4. **Media: pueden quedar dumps en claro en el nodo.** Evidencia: el trabajo deja `dumps/` (SQL y pg_dump en claro) en `$RETIRO/$id/.tmp.XXXXXX` y solo lo limpia la `trap` (plan.md:589). Un SIGKILL tras `RuntimeMaxSec`/`TimeoutStopSec` o un reinicio los deja indefinidamente. **Corrección:** al inicio del trabajo y en `tenant-dump-delete`, borra todo `$RETIRO/$id/.tmp.*` previo. En los tests de falla (`subida_fallida`, `dump_vacio`, `subida_corrupta`), afirma que `find "$ACC_RETIRO/<id>" -mindepth 1 ! -name .lock ! -name .error` queda vacío.
+
+5. **Alta: las verificaciones de la Tarea 6 y del Final no pueden salir en verde.** Evidencia: plan.md:1357 y :1609 corren `tests/tenants-host.bats` completo. Su test `sudoers: solo los scripts fijos…` (tenants-host.bats:127-150) falla en el Xeon porque `visudo-rs 0.2.13` rechaza `log_input`, como ya documenta IC-09 en plan.md:658. **Corrección:** cambia los dos comandos a `bats --filter-tags` o `--filter` que excluya ese test, por ejemplo `--filter '^(acciones|tareas|retiro|retiro-r2|retiro-age):'`, y anota la causa en el commit.
+
+6. **Media: las fallas del volcado y los borrados no generan alertas, y la constancia del borrado solo queda en el nodo.** Evidencia: `VOLCADO_BORRADO` va solo por `logger -t hefesto-retiro` (plan.md:989-990); `volcado_fallido` y `subida_corrupta` solo vuelven a n8n. El journal y `constancia-*.json` los puede borrar un root (justo el diagnóstico de IC-08). **Corrección:** emite además `alerta VOLCADO_BORRADO id= ubicacion= sha256=` y `alerta VOLCADO_FALLIDO id= motivo=` con `alertas.sh`, y clasifícalas en `roles/alertas_envio/vars/main.yml` (crítica la de fallo) al integrar con IC-08. Si no, su test de catálogo se pone rojo.
+
+7. **Baja: un plazo agotado puede dejar una constancia equivocada.** Evidencia: `timeout -k 5 50 sudo -n tenant-dump-delete` (plan.md:1137-1139). Si el plazo vence después del `purge` y antes de la constancia, el reintento lista 0 objetos y escribe `objetos:0`. **Corrección:** guarda `objetos` en `estado.json` (por ejemplo `.objetos_previos`) antes del `purge` y úsalo en la constancia si el segundo `lsjson` da rc 3.
+
+8. **Baja: las públicas de retiro nunca se retiran del host.** Evidencia: la tarea «Instalar las públicas age de retiro por tenant» (plan.md:1249-1252) solo copia; no hay tarea que quite las que ya no están en `tenants/`. **Corrección:** agrega una tarea que borre de `/etc/hefesto/retiro-age/` todo `*.pub` cuyo id ya no tenga `tenants/<id>.age.pub`.
+
+9. **Baja: el anexo no repite las reglas del coordinador.** Evidencia: el anexo de retiro no copia «límites del constructor», que sí traen los anexos de IC-08 e IC-09. El plan sí las tiene (plan.md:1649-1670), así que el riesgo es bajo. **Corrección:** ninguna en código; solo confirma que manda la sección del plan.
+

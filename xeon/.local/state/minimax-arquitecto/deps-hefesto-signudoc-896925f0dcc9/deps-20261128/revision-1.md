@@ -1,0 +1,4 @@
+# Revisión 1 — compuertas mecánicas
+1. Verificación interrumpida (tarea 1): export PATH=$HOME/.nvm/versions/node/v24.22.0/bin:$PATH && npm ci --ignore-scripts --no-audit --no-fund && npm run lint && npm run typecheck && npm test && npm run format:check && npm audit --audit-level=moderate && npm ls typescript-eslint && cp -n .env.example .env.local && NEXT_TELEMETRY_DISABLED=1 npx next build; rc=$?; rm -f .env.local; exit $rc
+2. Verificación en rojo (tarea 1, exit 1): export PATH=$HOME/.nvm/versions/node/v24.22.0/bin:$PATH && npm ci --ignore-scripts --no-audit --no-fund && npm run lint && npm run typecheck && npm test && npm run format:check && npm audit --audit-level=moderate && npm ls typescript-eslint && cp -n .env.example .env.local && NEXT_TELEMETRY_DISABLED=1 npx next build; rc=$?; rm -f .env.local; exit $rc
+VEREDICTO: CAMBIOS

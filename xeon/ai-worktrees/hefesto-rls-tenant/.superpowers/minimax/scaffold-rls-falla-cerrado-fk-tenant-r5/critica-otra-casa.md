@@ -1,0 +1,16 @@
+revisor=agy cuenta 1 (directo, bwrap solo lectura) casa=Google/Gemini
+fecha: 2026-12-06T20:05:44-03:00 contexto: git archive HEAD 86f6a587 + .superpowers/minimax/scaffold-rls-falla-cerrado-fk-tenant-r5/plan.md .superpowers/minimax/scaffold-rls-falla-cerrado-fk-tenant/plan.md
+---
+He revisado el plan sellado [plan.md](file:///home/cesar/.cache/agy1.PIDAJk/.superpowers/minimax/scaffold-rls-falla-cerrado-fk-tenant-r5/plan.md) (r5) junto con su antecesor [plan.md](file:///home/cesar/.cache/agy1.PIDAJk/.superpowers/minimax/scaffold-rls-falla-cerrado-fk-tenant/plan.md) (r1) contra el código en HEAD `86f6a587`. No encontré objeciones reales de seguridad, alcance, tests, PHPStan ni ejecución de comandos:
+
+- **Aislamiento de tenant en PostgreSQL (RLS + FK compuestas):** `hefesto_tenant_actual()` con `NULLIF(current_setting('app.tenant_id', true), '')` y `ERRCODE = '42501'` cierra el fallo abierto sin contexto; `USING` y `WITH CHECK` cubren lecturas que toquen filas, inserciones y actualizaciones; `UNIQUE (clave, primaria)` + FK compuesta `(tenant_id, x_id)` (con `ON DELETE SET NULL ("campo")` en PostgreSQL ≥ 15, CI en `postgres:17-alpine`) impiden referencias cruzadas entre tablas aisladas; cuando la primaria del destino es la clave de tenant, el `CHECK ("campo" IS NULL OR "campo" = "clave")` cierra el cruce; y los tipos distintos de `claveTenant` se rechazan con `ErrorDeEmision`. Los pivotes `belongsToMany` quedan fuera de alcance de forma explícita para entrega atómica en otro PR.
+- **Referencias `archivo:línea` verificadas:**
+  - [ModulosPortablesTest.php](file:///home/cesar/.cache/agy1.PIDAJk/tests/Generador/ModulosPortablesTest.php#L117-L118) (guarda `_test` a replicar tras el `if` de `pdo_pgsql` en [ModulosPortablesTest.php](file:///home/cesar/.cache/agy1.PIDAJk/tests/Generador/ModulosPortablesTest.php#L174-L176)).
+  - [pre-commit](file:///home/cesar/.cache/agy1.PIDAJk/.githooks/pre-commit#L35-L53) (formateo Pint + `git add` sobre `.php` staged).
+  - [ci.yml](file:///home/cesar/.cache/agy1.PIDAJk/.github/workflows/ci.yml#L15-L18) (disparadores `push: [main]` y `pull_request: [main, develop]`) y [ci.yml](file:///home/cesar/.cache/agy1.PIDAJk/.github/workflows/ci.yml#L99) (`./vendor/bin/pint --test`).
+  - [TestCase.php](file:///home/cesar/.cache/agy1.PIDAJk/tests/TestCase.php#L11) (`parent::setUp()`).
+- **Comandos, rutas y candados:** las 11 rutas literales en Paso 0, commit `--only` y verificación post-commit coinciden exactamente entre sí y con el orden `LC_ALL=C sort`; la comprobación previa de solo lectura con `pint --test` sobre los dorados evita mutaciones inesperadas del hook `pre-commit` y fallos en el job `estatico`; la validación post-commit re-verifica rutas, dorados y manifiesto; el rojo remoto en PR en borrador hacia `develop` dispara correctamente el job `tests` («Pint + Pest») sobre `86f6a587` con los dos fallos esperados en PostgreSQL.
+- **PHPStan nivel 8 y ValidadorIr:** [phpstan.neon](file:///home/cesar/.cache/agy1.PIDAJk/phpstan.neon#L30-L40) analiza `generador/` (no `tests/Generador/ModulosPortablesTest.php`), y los IR sintéticos de la Tarea 2 cumplen [ValidadorIr.php](file:///home/cesar/.cache/agy1.PIDAJk/generador/Importador/Ir/ValidadorIr.php#L541-L608) y [Esquema.php](file:///home/cesar/.cache/agy1.PIDAJk/generador/Importador/Emisor/Datos/Esquema.php#L254-L301).
+
+CRITICA: OK
+--- rc=0

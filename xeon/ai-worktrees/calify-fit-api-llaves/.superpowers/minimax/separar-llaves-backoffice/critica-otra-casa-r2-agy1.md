@@ -1,0 +1,11 @@
+revisor=agy cuenta 1 (directo, bwrap solo lectura) casa=Google/Gemini
+fecha: 2026-12-07T00:11:51-03:00 contexto: git archive HEAD 6ea5f7e + .superpowers/minimax/separar-llaves-backoffice/plan.md
+---
+1. [FONDO] [plan.md](file:///home/cesar/.cache/agy1.c13XL9/.superpowers/minimax/separar-llaves-backoffice/plan.md#L309) vs [plan.md](file:///home/cesar/.cache/agy1.c13XL9/.superpowers/minimax/separar-llaves-backoffice/plan.md#L570-L571) (`tests/Feature/LlaveDeDatosTest.php` vs `app/Console/Commands/RecifrarDatos.php`): la prueba de guarda de la Tarea 1 rechaza en todo `app/` el patrón `/Crypt::|EncryptedSeguro|\bencrypt\(|\bdecrypt\(/`. En expresiones regulares, `>` es un carácter no-palabra (`\W`), por lo que `\bencrypt\(` y `\bdecrypt\(` también coinciden con llamadas a método como `$vigente->encrypt($claro, false)` y `$cifrador->decrypt($crudo, false)` que la Tarea 2 indica implementar en `app/Console/Commands/RecifrarDatos.php`. Al correr la verificación de la Tarea 2 (`llaves-2`, [plan.md](file:///home/cesar/.cache/agy1.c13XL9/.superpowers/minimax/separar-llaves-backoffice/plan.md#L587)), `LlaveDeDatosTest.php` fallará sobre `RecifrarDatos.php`.
+   **Corrección concreta:** cambiar el patrón en [plan.md](file:///home/cesar/.cache/agy1.c13XL9/.superpowers/minimax/separar-llaves-backoffice/plan.md#L309) a `'/Crypt::|EncryptedSeguro|(?<!->|::)\b(?:encrypt|decrypt)\(/'` para bloquear los helpers globales `encrypt()`/`decrypt()` (que usan `APP_KEY`) sin generar falsos positivos en llamadas sobre instancias de `Encrypter` como `$vigente->encrypt(...)` y `$cifrador->decrypt(...)`.
+
+2. [FORMA] [plan.md](file:///home/cesar/.cache/agy1.c13XL9/.superpowers/minimax/separar-llaves-backoffice/plan.md#L212) (`tests/Feature/LlaveDeDatosTest.php`): el título de la prueba aún dice `'la huella de cuenta e ip_hash no dependen de la app.key, y las llaves anteriores dan las huellas viejas'`, aunque `ip_hash` pasó a probarse en su propia prueba aparte ([plan.md](file:///home/cesar/.cache/agy1.c13XL9/.superpowers/minimax/separar-llaves-backoffice/plan.md#L253-L271)).
+   **Corrección concreta:** ajustar el título de la línea 212 a `'la huella de cuenta no depende de la app.key, y las llaves anteriores dan las huellas viejas'`.
+
+CRITICA: OBJECIONES
+--- rc=0

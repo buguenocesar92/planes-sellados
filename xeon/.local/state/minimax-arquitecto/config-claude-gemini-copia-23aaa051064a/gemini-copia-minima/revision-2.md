@@ -1,0 +1,13 @@
+Revisión de ronda 2 completada contra [plan.md](file:///home/cesar/.local/state/minimax-arquitecto/config-claude-gemini-copia-23aaa051064a/gemini-copia-minima/plan.md) y [revision-1.md](file:///home/cesar/.local/state/minimax-arquitecto/config-claude-gemini-copia-23aaa051064a/gemini-copia-minima/revision-1.md).
+
+**Correcciones verificadas de la ronda 1 (commit `f9dc818`):**
+- [criticos.sh:487](file:///home/cesar/ai-worktrees/config-claude-gemini-copia/skills/minimax-con-arquitecto-claude/scripts/criticos.sh#L487): el aviso de candado ocupado ahora se envía a `stderr` (`>&2`).
+- [criticos.sh:69-85](file:///home/cesar/ai-worktrees/config-claude-gemini-copia/skills/minimax-con-arquitecto-claude/scripts/criticos.sh#L69-L85): las expansiones de `CRITICO_TEMPORALES` y `restantes` usan `${arr[@]+"${arr[@]}"}` sin comillas externas, evitando el elemento vacío fantasma y `rm -rf -- ""`.
+
+**Cumplimiento general:**
+- **Tarea 1 ([criticos.sh](file:///home/cesar/ai-worktrees/config-claude-gemini-copia/skills/minimax-con-arquitecto-claude/scripts/criticos.sh)):** lista blanca de 7 archivos sin seguir enlaces (incluyendo salto si `antigravity-cli` es enlace), modo `700`/`600`, manejo de `0` archivos (`sin-credencial` y `return 6`), hijo en segundo plano con `trap` EXIT/INT/TERM/HUP y borrado garantizado de copia y salida, barrido conservador por época/ctime, candado `flock` con cierre de `fd_candado` en todas las rutas y sin herencia al hijo, y cabecera actualizada.
+- **Tests ([critico-gemini-copia.bats](file:///home/cesar/ai-worktrees/config-claude-gemini-copia/skills/minimax-con-arquitecto-claude/tests/critico-gemini-copia.bats), [criticos.bats](file:///home/cesar/ai-worktrees/config-claude-gemini-copia/skills/minimax-con-arquitecto-claude/tests/criticos.bats), [aislar.bash](file:///home/cesar/ai-worktrees/config-claude-gemini-copia/skills/minimax-con-arquitecto-claude/tests/aislar.bash)):** coinciden exactamente con el plan.
+- **Tarea 2 ([SKILL.md](file:///home/cesar/ai-worktrees/config-claude-gemini-copia/skills/minimax-con-arquitecto-claude/SKILL.md)):** documenta la copia mínima de 7 archivos, modos `700`/`600`, `trap`, barrido de restos, candado `critica-gemini.lock`, resultado `ocupado` en `consultas.log` y fila `GEMINI_CANDADO_ESPERA_S`.
+- **Alcance, seguridad y evidencia ([verificacion.txt](file:///home/cesar/ai-worktrees/config-claude-gemini-copia/.superpowers/minimax/gemini-copia-minima/verificacion.txt)):** solo los 5 archivos permitidos, sin secretos ni inyecciones, y todas las verificaciones del plan (rojo de Tarea 1, suite completa de 423 tests con `shellcheck`, verificación de Tarea 2 y los 3 comandos finales) re-ejecutadas en verde tras la corrección.
+
+VEREDICTO: APROBADO

@@ -1,0 +1,6 @@
+1. `src/Filament/Privacidad/SolicitudResource/Pages/CreateSolicitud.php:118-120`: el `catch (Halt)` relanza cualquier `Halt` sin limpiar. Si el verificador o `Solicitudes::registrar()` lanza ese `Throwable` antes de persistir, el archivo queda huérfano y el estado no se vacía, incumpliendo el contrato de limpiar ante cualquier excepción. La corrección debe distinguir el `Halt` propio de `rechazar()` de uno originado por dependencias; estos últimos deben ejecutar `borrarDocumentoGuardado()`, vaciar el estado y relanzarse. Falta además un test que haga lanzar `Halt` a `registrar()` y verifique esa limpieza.
+
+VEREDICTO: CAMBIOS
+1. `src/Filament/Privacidad/SolicitudResource/Pages/CreateSolicitud.php:118-120`: el `catch (Halt)` relanza cualquier `Halt` sin limpiar. Si el verificador o `Solicitudes::registrar()` lanza ese `Throwable` antes de persistir, el archivo queda huérfano y el estado no se vacía, incumpliendo el contrato de limpiar ante cualquier excepción. La corrección debe distinguir el `Halt` propio de `rechazar()` de uno originado por dependencias; estos últimos deben ejecutar `borrarDocumentoGuardado()`, vaciar el estado y relanzarse. Falta además un test que haga lanzar `Halt` a `registrar()` y verifique esa limpieza.
+
+VEREDICTO: CAMBIOS

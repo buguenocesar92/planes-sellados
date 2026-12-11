@@ -1,0 +1,8 @@
+Eres el constructor del plan sellado `.superpowers/minimax/ci-github/plan.md` de este repo. Léelo ENTERO; las «Precisiones tras la crítica 2, 3 y 4» mandan sobre lo anterior.
+
+FASE B (código). Los tests ya están commiteados (fase A) y fallan. Implementa:
+1. Tarea 1: `skills/minimax-con-arquitecto-claude/scripts/ci-github.sh` (ejecutable, `set -uo pipefail`, sin eval, token solo en el entorno de cada `gh`, host fijo con `env -u ... gh api --hostname github.com`, también en `auth token`).
+2. Tarea 2: función `_avisar_suites_locales` en `skills/minimax-con-arquitecto-claude/scripts/claude-arquitecto.sh`, llamada entre `sellar_plan` y el echo de SELLADO como `_avisar_suites_locales "$WORK/plan.md" || true`; y la sección `## Suites en GitHub` en `skills/minimax-con-arquitecto-claude/SKILL.md` (10 a 15 líneas + la tabla de códigos con filas `| <código> | <significado> |`, el flujo del coordinador en 4 pasos con las frases que exige el test 6, y la línea del riesgo de agrupar por nombre).
+3. Tarea 3: SOLO la línea 75 de `CLAUDE.md` (raíz del repo), con el texto exacto del plan. Ninguna otra línea.
+
+NO modifiques ningún archivo de `tests/`. No toques otros archivos. Puedes correr `bats skills/minimax-con-arquitecto-claude/tests/ci-github.bats skills/minimax-con-arquitecto-claude/tests/claude-arquitecto.bats` y `shellcheck` directamente para iterar hasta verde. No corras la suite completa, ni `verificar.sh` fuera de los tests, ni `carga-segura`, ni `git commit`. No uses red, docker, gh real ni push. No leas `.env` ni credenciales. Al terminar, imprime `git status --short`, `git diff --stat` y la última línea de cada bats.

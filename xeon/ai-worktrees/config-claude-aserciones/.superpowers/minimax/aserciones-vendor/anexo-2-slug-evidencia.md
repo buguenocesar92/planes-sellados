@@ -1,0 +1,1 @@
+La revisión 3 pidió rehacer la evidencia con un slug hermano porque el registro del slug original contenía verificaciones fuera del plan. Se usa `aserciones-vendor-r4` en este mismo worktree; la evidencia del slug original no se edita ni se recorta.

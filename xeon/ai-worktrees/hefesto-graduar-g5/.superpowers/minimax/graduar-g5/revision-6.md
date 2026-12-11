@@ -1,0 +1,6 @@
+1. [REPETIDO] `.superpowers/minimax/graduar-g5/verificacion.txt:15857` — La verificación final no se repitió completa después de los commits `7c702e6d` y `b286995c`. Solo constan Pint/PHPStan parciales, los tests de `Datos/MariaDb` y `PasosPorMotorTest`; faltan las comprobaciones finales exigidas en `plan.md:1290-1306`: suite completa, Pint global, contenedor real, grep de credenciales, schemas, ambos escáneres y limpieza final. Corre y registra en verde todos esos comandos sobre el HEAD actual, incluyendo `SIN-SKIPS: ok`, árbol limpio, modos ejecutables y contenedores detenidos.
+
+VEREDICTO: CAMBIOS
+1. [REPETIDO] `.superpowers/minimax/graduar-g5/verificacion.txt:15857` — La verificación final no se repitió completa después de los commits `7c702e6d` y `b286995c`. Solo constan Pint/PHPStan parciales, los tests de `Datos/MariaDb` y `PasosPorMotorTest`; faltan las comprobaciones finales exigidas en `plan.md:1290-1306`: suite completa, Pint global, contenedor real, grep de credenciales, schemas, ambos escáneres y limpieza final. Corre y registra en verde todos esos comandos sobre el HEAD actual, incluyendo `SIN-SKIPS: ok`, árbol limpio, modos ejecutables y contenedores detenidos.
+
+VEREDICTO: CAMBIOS

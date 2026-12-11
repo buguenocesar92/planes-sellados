@@ -1,0 +1,7 @@
+1. **Se perdió la verificación en rojo.** Que Pest pase en el CI demuestra el resultado final, pero no que la prueba detecte la vulnerabilidad si falta el cambio. El constructor podría entregar una prueba que siempre pasa. **Corrección:** exigir una corrida de control en CI con la prueba nueva y la implementación base, y registrar que falla por la aserción esperada; después, la misma prueba debe pasar en el SHA final.
+
+2. **La evidencia del CI queda ambigua.** “`services: postgres`” no identifica qué jobs ejecutan las pruebas, PHPStan y los escáneres; aceptar `skipping` permite que una comprobación relevante no se ejecute. Además, `gh pr checks` por sí solo no acredita que el run corresponda a `HEAD`. **Corrección:** enumerar los checks requeridos y los comandos/suites que deben ejecutar sobre el checkout del PR; exigir que todos terminen en éxito, ninguno relevante quede omitido, y registrar el SHA del PR comparado explícitamente con `git rev-parse HEAD`, junto con los enlaces a los logs.
+
+3. **La ejecución en CI amplía la exposición del código y de credenciales.** El PR ejecuta código controlado por la rama; si el workflow usa un disparador privilegiado o secretos, ese código podría acceder a ellos. **Corrección:** confirmar que el workflow usa `pull_request` y no `pull_request_target`, que no expone secretos de producción y que usa permisos mínimos, una base Postgres efímera y tokens ficticios.
+
+CRITICA: OBJECIONES

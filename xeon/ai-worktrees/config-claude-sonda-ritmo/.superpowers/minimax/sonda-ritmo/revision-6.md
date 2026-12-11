@@ -1,0 +1,10 @@
+1. `skills/minimax-con-arquitecto-claude/scripts/minimax-construye.sh:150-171`: la vigilancia solo corta si la línea empieza con `API Error`/`Error` o contiene HTTP 429/402. Ignora una línea aislada con `(2056)`, `usage limit reached`, `(1008)` o `insufficient balance`, incumpliendo el criterio del plan. La corrección exacta es detectar directamente esos cuatro patrones, cortar el grupo y añadir tests con líneas sin prefijo. Los tests actuales solo cubren el caso decorado (`tests/minimax-cuentas.bats:517-537`).
+
+2. `skills/minimax-con-arquitecto-claude/scripts/minimax-construye.sh:124-132`: el respaldo Claude hereda variables como `ANTHROPIC_CUSTOM_HEADERS`, `CLAUDE_CODE_MODEL` y posibles variables sensibles `MINIMAX_*`; puede alterar el destino/modelo o exponer credenciales al proceso de Claude. La corrección exacta es ejecutar el respaldo con un entorno explícitamente permitido, o deshacer todas las variables Anthropic/Claude/MiniMax no necesarias, y añadir un test que verifique que no llegan al proceso.
+
+VEREDICTO: CAMBIOS
+1. `skills/minimax-con-arquitecto-claude/scripts/minimax-construye.sh:150-171`: la vigilancia solo corta si la línea empieza con `API Error`/`Error` o contiene HTTP 429/402. Ignora una línea aislada con `(2056)`, `usage limit reached`, `(1008)` o `insufficient balance`, incumpliendo el criterio del plan. La corrección exacta es detectar directamente esos cuatro patrones, cortar el grupo y añadir tests con líneas sin prefijo. Los tests actuales solo cubren el caso decorado (`tests/minimax-cuentas.bats:517-537`).
+
+2. `skills/minimax-con-arquitecto-claude/scripts/minimax-construye.sh:124-132`: el respaldo Claude hereda variables como `ANTHROPIC_CUSTOM_HEADERS`, `CLAUDE_CODE_MODEL` y posibles variables sensibles `MINIMAX_*`; puede alterar el destino/modelo o exponer credenciales al proceso de Claude. La corrección exacta es ejecutar el respaldo con un entorno explícitamente permitido, o deshacer todas las variables Anthropic/Claude/MiniMax no necesarias, y añadir un test que verifique que no llegan al proceso.
+
+VEREDICTO: CAMBIOS

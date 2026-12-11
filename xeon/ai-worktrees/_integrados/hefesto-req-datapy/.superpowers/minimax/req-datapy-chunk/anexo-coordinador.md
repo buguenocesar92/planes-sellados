@@ -1,0 +1,1 @@
+Plan v2: la Tarea 1 (05dc938) ya está hecha. Solo actualiza en data-py/tests/test_requerimientos_trozos.py la última aserción del test de humo según la v2 (commit 'test(req-datapy): ...'), vuelve a correr la verificación de la Tarea 1 (pytest -rs, ruff, format, mypy) y luego Tarea 2 y final.

@@ -1,0 +1,11 @@
+Revisión de la rama completa del PR #10 (`08045b9541e7feec88d0e5414c11d5766d93eddb..c914a8fc3f0ce8458638534989bfb629ca0e5150`) contra [plan.md](file:///home/cesar/.local/state/minimax-arquitecto/hefesto-bundle-ci-locale-total-17dfcc17059a/ci-locale-total/plan.md):
+
+- **Alcance y commits**: avance rápido exacto a `c914a8fc3f0ce8458638534989bfb629ca0e5150` sin código adicional ni archivos fuera de alcance (5 archivos modificados en [diff.patch](file:///home/cesar/.local/state/minimax-arquitecto/hefesto-bundle-ci-locale-total-17dfcc17059a/ci-locale-total/diff.patch)).
+- **Corrección**:
+  - [alta.sh](file:///home/cesar/ai-worktrees/hefesto-bundle-ci-locale-total/scripts/ciclo/alta.sh#L12), [eliminar.sh](file:///home/cesar/ai-worktrees/hefesto-bundle-ci-locale-total/scripts/ciclo/eliminar.sh#L2) y [pausa.sh](file:///home/cesar/ai-worktrees/hefesto-bundle-ci-locale-total/scripts/ciclo/lib/pausa.sh#L2) añaden `SC2329` junto a `SC2317` sin desactivarlo globalmente.
+  - [ci.yml](file:///home/cesar/ai-worktrees/hefesto-bundle-ci-locale-total/.github/workflows/ci.yml#L43-L58) configura `LANG=C` / `LC_ALL=C` solo en el paso `Tests bats` y `LANG=C.UTF-8` / `LC_ALL=C.UTF-8` solo en el paso `Lint`, sin `env` a nivel de job.
+- **Tests**: [makefile.bats](file:///home/cesar/ai-worktrees/hefesto-bundle-ci-locale-total/tests/estaticos/makefile.bats#L16-L84) valida la directiva `SC2317,SC2329` y la ausencia de `SC2329` en `.shellcheckrc`, parsea [ci.yml](file:///home/cesar/ai-worktrees/hefesto-bundle-ci-locale-total/.github/workflows/ci.yml) con `yaml.safe_load` para comprobar el `env` por paso y ejecuta `shellcheck` real con `C.UTF-8` sobre una línea con `→` verificando `SC2034` y ausencia de `commitBuffer`.
+- **Verificaciones**: los 6 bloques `VERIFICAR inicio`/`fin` de [verificacion.txt](file:///home/cesar/ai-worktrees/hefesto-bundle-ci-locale-total/.superpowers/minimax/ci-locale-total/verificacion.txt) están completos, coinciden con los comandos del plan y su salida (los 10 tests de `makefile.bats`, las longitudes/líneas de `yamllint`, `red-team-fuzzer`, `universal-pattern-detector` y los checks del PR #10 en `c914a8f`) es consistente con los archivos del repo.
+- **Seguridad**: sin secretos en código, sin inyecciones (`sys.argv[1]` y `yaml.safe_load`), sin cambios de permisos en CI.
+
+VEREDICTO: APROBADO

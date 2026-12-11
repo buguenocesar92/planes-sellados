@@ -1,0 +1,2 @@
+## Ronda 2 (2026-10-29)
+La Tarea 1 y la Tarea 2 están aplicadas en el árbol SIN commit (`app/firestore.rules` y el test nuevo `s1PorFeria.rules.test.js`). El arquitecto corrigió en el plan la línea del test que contradecía la regla 2.5 (ver "Cambios al plan" / la última viñeta antes de "Fuera de alcance"). Aplica ese cambio también en `app/tests/reglas/s1PorFeria.rules.test.js`, deja la suite en verde, commitea y sigue con las Tareas 3 en adelante. No rehagas lo aplicado.

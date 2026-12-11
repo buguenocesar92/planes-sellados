@@ -1,0 +1,14 @@
+Revisé el diff completo desde la base, los siete archivos de prueba del alcance, el verificador y la salida de verificación contra cada criterio del plan.
+
+**Resultado por tarea**
+
+- **Tarea 1 (cola cifrada).** La notificación implementa `ShouldBeEncrypted` y `ShouldQueue`, el constructor llama a `afterCommit()` y la prueba de cola es idéntica a la del plan, con `Mail::assertNothingSent()`. Las doce pruebas del grupo pasan.
+- **Tarea 2 (registro de rechazos).** El listener coincide literalmente con el contrato del plan. Las dos pruebas nuevas comprueban huella, `ip_hash`, `dispositivo`, `cuando`, ausencia del correo crudo y de la propiedad `cuenta`. Diecisiete pruebas en verde.
+- **Tarea 3 (concurrencia real).** La pantalla no cambió respecto al contrato: `tooManyAttempts()` solo corta, `hit()` decide, devolución de cupo, `Timebox` y constantes intactas. La prueba artificial desapareció junto con el alias `LimitadorDeCache`. La nueva prueba lanza ocho procesos con el driver de procesos sobre el mismo Redis y la misma llave, y los valores de `hit()` son reales. Se aparta del texto literal del plan en dos puntos justificados: descarta la instancia ya resuelta del limitador y limpia el facade, porque sin eso el padre seguiría leyendo el store `array` y `attempts()` no daría 8; y construye el cierre como `static` fuera de la prueba para que el hijo pueda deserializarlo. Las aserciones son las del plan. Quince pruebas en verde.
+- **Tarea 4 (verificación).** El verificador tiene la función con marcadores en ambos modos, trunca los dos registros antes de la corrida completa, destruye los tres recursos con `trap` y lo comprueba al final. La salida trae una sola ejecución, `66 passed`, `0 failed`, `risky 0` y las tres líneas `OK`. Las credenciales efímeras nunca se imprimen. El parche se genera con lista blanca y no contiene `CHANGELOG.md` ni `.env.example`. El ítem de la revisión 8 quedó corregido y la revisión 9 no dejó pendientes.
+
+**Seguridad.** No hay inyección, IDOR ni SSRF en el alcance. El log de fallo de encolado solo lleva la clase de la excepción y la huella. Ningún camino escribe el correo en claro ni la IP.
+
+**Una observación que no puedo verificar en modo lectura.** El plan partía de una modificación ajena sin commitear en `.env.example` y prohibía restaurarla. La salida del verificador y el estado del worktree muestran el árbol limpio, sin ese cambio. El reflog no registra `stash`, `reset` ni `checkout` después del último commit, y el verificador no ejecuta ningún `git restore`, pero una restauración directa del archivo no dejaría rastro. El código entregado no depende de esto. Conviene que confirmes por tu cuenta si esa modificación la revertiste tú; si no fue así, MiniMax habría ejecutado una acción prohibida por el plan.
+
+VEREDICTO: APROBADO

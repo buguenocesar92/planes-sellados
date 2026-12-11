@@ -1,0 +1,3 @@
+# Revisión 1 — compuertas mecánicas
+1. Verificación en rojo (tarea final, exit 1): L="$(gh run view 48648952637 -R Graneros-Municipalidad/seguridad-graneros --log)"; test "$(gh run view 48648952637 -R Graneros-Municipalidad/seguridad-graneros --json headSha,conclusion -q ".headSha+\" \"+.conclusion")" = "c0b56a733fac598b5deaac411920da998ccdb3db success" && grep -oE "(ok   (from-lab sin comodines|sin avisos de acl en el arranque|acl-gtd sin la red Tailscale|dialplan completo sin patrones.*|sin queue_log en /var/log/asterisk tras las llamadas)|HUMO OK)$" <<< "$L" && test "$(grep -c "diagnóstico /var/log/asterisk: .*queue_log" <<< "$L")" -eq 0 && test "$(grep -cE "FALLA|no se pudo" <<< "$(grep -E "ok   |FALLA" <<< "$L")")" -eq 0
+VEREDICTO: CAMBIOS

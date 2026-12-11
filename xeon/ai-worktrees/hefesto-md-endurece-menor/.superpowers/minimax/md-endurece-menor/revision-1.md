@@ -1,0 +1,8 @@
+Revisión contra el plan sellado (`md-endurece-menor`):
+
+- **Tarea 1 (`projectForClient`)**: Implementada en [project.ts](file:///home/cesar/ai-worktrees/hefesto-md-endurece-menor/packages/hefesto-astro-ui/src/project.ts#L9-L23) y reexportada en [index.ts](file:///home/cesar/ai-worktrees/hefesto-astro-ui/src/index.ts#L11). Filtra exclusivamente los campos declarados en el manifiesto con `!campo.security.encrypt` sin mutar `record` y descartando claves ajenas al manifiesto. Los tests en [project.test.ts](file:///home/cesar/ai-worktrees/hefesto-md-endurece-menor/packages/hefesto-astro-ui/test/project.test.ts#L1-L46) cubren los tres casos exigidos y pasaron por ciclo rojo/verde y `tsc --noEmit`.
+- **Tarea 2 (`README.md`)**: Documentada en [README.md](file:///home/cesar/ai-worktrees/hefesto-md-endurece-menor/packages/hefesto-astro-ui/README.md#L73-L75) la proyección en el servidor con `projectForClient(schema, record)` antes de hidratar `<HefestoDetail />` con `client:*`.
+- **Tarea 3 (Workflows)**: Añadido `persist-credentials: false` en los `actions/checkout` y `--ignore-scripts --no-audit --no-fund` en las ejecuciones de `npm ci` tanto en [esquemas-ui.yml](file:///home/cesar/ai-worktrees/hefesto-md-endurece-menor/.github/workflows/esquemas-ui.yml#L34-L46) como en [motor-declarativo.yml](file:///home/cesar/ai-worktrees/hefesto-md-endurece-menor/.github/workflows/motor-declarativo.yml#L52-L102), verificando las instalaciones y suites de `schemas`, `hefesto-astro-ui` y `hefesto-mobile-ui`.
+- **Alcance, commits y verificaciones**: Sin cambios fuera de alcance, commits por tarea en español sin atribución a IA, y escáneres finales (`red-team-fuzzer` y `universal-pattern-detector --with-semgrep`) sin hallazgos.
+
+VEREDICTO: APROBADO

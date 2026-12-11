@@ -1,0 +1,8 @@
+Revisión completada contra el plan sellado (`md-crud-owner`):
+
+- **Contrato y seguridad (`data-py/src/hefesto_crud/factory.py`)**: `owner_dep` fue reemplazado por `owner_of: Callable[[Any], object] | None = None`. `_check_owner_of` valida al construir el router el orden exigido (`Depends` → `ValueError`, no invocable → `TypeError`, firma de 1 parámetro posicional sin valor por defecto y sin anotación `HTTPConnection`/`Response`/`BackgroundTasks` → `ValueError`). `_scope_dependency` deriva el `scope` del principal cacheado de `auth_dep` (o `_no_principal` cuando `auth_dep` es `None`), propaga `HTTPException`, oculta cualquier otra excepción tras `403 owner_required` con `from None` y rechaza valores que no sean `str` no vacío.
+- **Tests (`data-py/tests/`)**: `test_hefesto_crud_dueno.py` cubre todos los casos del contrato; los tests existentes (`test_hefesto_crud_acceso.py`, `test_hefesto_crud_seguridad.py`, `test_hefesto_crud_router.py`, `test_hefesto_crud_cifrados.py`, `test_hefesto_crud_batch_paridad.py`) fueron migrados a `owner_of` sin debilitar aserciones.
+- **Documentación (`data-py/README.md` y `data-py/tests/test_readme_crud.py`)**: actualizado el ejemplo, la tabla de parámetros, la nueva sección `### El dueño sale de la sesión, nunca del request` y los tests del README.
+- **Verificaciones y alcance**: `verificacion.txt` registra las corridas en rojo y verde de las tareas 1 y 2, y salida `exit=0` en `pytest` (467 passed), `ruff check`, `ruff format --check`, `mypy`, `bandit -q -r src`, `red-team-fuzzer` y `universal-pattern-detector --with-semgrep`, sin archivos fuera de alcance.
+
+VEREDICTO: APROBADO

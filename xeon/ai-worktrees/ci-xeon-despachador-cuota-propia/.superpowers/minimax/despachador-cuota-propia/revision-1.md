@@ -1,0 +1,26 @@
+1. `.superpowers/minimax/despachador-cuota-propia/anexo-coordinador.md:1`, `tests/ayuda-cuota-propia.bash:17`, `tests/test-llamadas-vuelta.bats:25`, `tests/test-prestamo-despachador.bats:30`: se agregó un anexo que pretende reemplazar el plan sellado, se modificaron dos tests de aceptación expresamente protegidos y se incorporaron Tareas 4/5 fuera de alcance. Deben eliminarse el anexo y los cambios de Tareas 4/5, restaurarse los tests al estado original y conservar únicamente las Tareas 1–3 autorizadas.
+
+2. `despachador.sh:155-159`, `despachador.sh:201-234`: `api_get` ya no cumple el contrato sellado: siempre usa `-i`, incluso con `CI_API_CONDICIONAL!=1`, descarta el stderr de `gh` y emite errores propios. El plan exige llamada sin `-i` en modo no condicional y, en modo condicional, temporales separados para stdout/stderr, reenviando el stderr original ante errores. Debe restaurarse exactamente ese comportamiento.
+
+3. `app-token.sh:55`: `.id` se convierte con `tostring`, por lo que una respuesta `{"id":"4242"}` se acepta aunque el plan exige un JSON numérico. Debe comprobarse primero que `.id` sea de tipo `number` y entero; cualquier string, decimal, ausencia o valor inválido debe fallar antes de solicitar el token.
+
+4. `app-token.sh:49-50`, `app-token.sh:67`: el stderr de `gha_jwt`/`gha_api` no se contiene. Por ejemplo, un fallo de red de `curl` puede emitir texto variable antes del mensaje fijo, incumpliendo que todo fallo tenga únicamente mensajes de `error` de texto fijo. Debe capturarse o descartarse el stderr interno y traducirse cada fallo a un mensaje fijo sin credenciales ni cuerpos de respuesta.
+
+5. `vendor/github-app/ORIGEN:11`: la instrucción de actualización usa un marcador genérico, no la orden exigida por el plan. Debe documentar la orden con `git -C ~/ai-worktrees/scripts-gh-app show <commit>:github-app/lib.sh > vendor/github-app/lib.sh` y la actualización coordinada del commit y sha256.
+
+6. `.superpowers/minimax/despachador-cuota-propia/verificacion.txt:2677`, `.superpowers/minimax/despachador-cuota-propia/verificacion.txt:3070`, `.superpowers/minimax/despachador-cuota-propia/verificacion.txt:3078`: tras los últimos cambios no se ejecutó la verificación final prescrita. Se sustituyó `bats tests/` por una suite que excluye tres archivos y ambos escáneres se ejecutaron fuera de `carga-segura`; además, el detector informó cero archivos analizados. Tras corregir el diff deben registrarse nuevamente los cinco comandos finales exactos del plan, todos mediante `carga-segura`; los cinco fallos históricos pueden documentarse con la evidencia de base prevista.
+
+VEREDICTO: CAMBIOS
+1. `.superpowers/minimax/despachador-cuota-propia/anexo-coordinador.md:1`, `tests/ayuda-cuota-propia.bash:17`, `tests/test-llamadas-vuelta.bats:25`, `tests/test-prestamo-despachador.bats:30`: se agregó un anexo que pretende reemplazar el plan sellado, se modificaron dos tests de aceptación expresamente protegidos y se incorporaron Tareas 4/5 fuera de alcance. Deben eliminarse el anexo y los cambios de Tareas 4/5, restaurarse los tests al estado original y conservar únicamente las Tareas 1–3 autorizadas.
+
+2. `despachador.sh:155-159`, `despachador.sh:201-234`: `api_get` ya no cumple el contrato sellado: siempre usa `-i`, incluso con `CI_API_CONDICIONAL!=1`, descarta el stderr de `gh` y emite errores propios. El plan exige llamada sin `-i` en modo no condicional y, en modo condicional, temporales separados para stdout/stderr, reenviando el stderr original ante errores. Debe restaurarse exactamente ese comportamiento.
+
+3. `app-token.sh:55`: `.id` se convierte con `tostring`, por lo que una respuesta `{"id":"4242"}` se acepta aunque el plan exige un JSON numérico. Debe comprobarse primero que `.id` sea de tipo `number` y entero; cualquier string, decimal, ausencia o valor inválido debe fallar antes de solicitar el token.
+
+4. `app-token.sh:49-50`, `app-token.sh:67`: el stderr de `gha_jwt`/`gha_api` no se contiene. Por ejemplo, un fallo de red de `curl` puede emitir texto variable antes del mensaje fijo, incumpliendo que todo fallo tenga únicamente mensajes de `error` de texto fijo. Debe capturarse o descartarse el stderr interno y traducirse cada fallo a un mensaje fijo sin credenciales ni cuerpos de respuesta.
+
+5. `vendor/github-app/ORIGEN:11`: la instrucción de actualización usa un marcador genérico, no la orden exigida por el plan. Debe documentar la orden con `git -C ~/ai-worktrees/scripts-gh-app show <commit>:github-app/lib.sh > vendor/github-app/lib.sh` y la actualización coordinada del commit y sha256.
+
+6. `.superpowers/minimax/despachador-cuota-propia/verificacion.txt:2677`, `.superpowers/minimax/despachador-cuota-propia/verificacion.txt:3070`, `.superpowers/minimax/despachador-cuota-propia/verificacion.txt:3078`: tras los últimos cambios no se ejecutó la verificación final prescrita. Se sustituyó `bats tests/` por una suite que excluye tres archivos y ambos escáneres se ejecutaron fuera de `carga-segura`; además, el detector informó cero archivos analizados. Tras corregir el diff deben registrarse nuevamente los cinco comandos finales exactos del plan, todos mediante `carga-segura`; los cinco fallos históricos pueden documentarse con la evidencia de base prevista.
+
+VEREDICTO: CAMBIOS

@@ -1,0 +1,1 @@
+- Registra cada verificación con verificar.sh, siempre con su número de tarea. Nunca push, merge, stash ni cambio de rama. No crees data-py/.venv.

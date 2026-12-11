@@ -1,0 +1,4 @@
+# Revisión 4 — compuertas mecánicas
+1. Verificación en rojo (tarea final, exit 1): gh pr checks 18 -R buguenocesar92/hefesto-laravel-candados --watch --interval 300 && test "$(gh pr view 18 -R buguenocesar92/hefesto-laravel-candados --json headRefOid -q .headRefOid)" = "$(git rev-parse HEAD)" && ! gh pr checks 18 -R buguenocesar92/hefesto-laravel-candados --json bucket -q ".[].bucket" | grep -vqxE "pass|skipping"
+2. Verificación en rojo (tarea final, exit 1): gh pr checks 18 -R buguenocesar92/hefesto-laravel-candados --watch --interval 300 && test "$(gh pr view 18 -R buguenocesar92/hefesto-laravel-candados --json headRefOid -q .headRefOid)" = "$(git rev-parse HEAD)" && ! gh pr checks 18 -R buguenocesar92/hefesto-laravel-candados --json bucket -q ".[ ].bucket" | grep -vqxE "pass|skipping"
+VEREDICTO: CAMBIOS

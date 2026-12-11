@@ -1,0 +1,4 @@
+# Revisión 1 — compuertas mecánicas
+1. Verificación en rojo (tarea 1, exit 1): grep -A1 -F "\"name\": \"filament/filament\"," composer.lock | grep -qF "\"version\": \"v5.12.1\,"
+2. Verificación en rojo (tarea 1, exit 2): out=~/bin/carga-segura discapacidad-layout -- env APP_KEY="base64:$(head -c 32 /dev/urandom | base64 -w0)" docker run --rm -i --memory=2g --network=none -u "$(id -u):$(id -g)" -e HOME=/tmp -e APP_KEY -e DB_DATABASE=/tmp/graneros_test -v "$PWD":"$PWD" -w "$PWD" --entrypoint php seguridad-graneros-app:php2shell-8.5.12 ./vendor/bin/pest tests/Feature/Seguridad/OverrideDeLayoutDeFilamentTest.php tests/Feature/Seguridad/LayoutDelPanelRenderizadoTest.php 2>&1); rc=$?; printf "%s\n" "$out"; limpio=$(printf "%s\n" "$out" | sed "s/\x1b\[[0-9;]*m//g"); [ "$rc" -eq 0 ] || exit 1; printf "%s\n" "$limpio" | grep -qE "Tests:[[:space:]]+9 (passed|warnings)" || exit 1; if printf "%s\n" "$limpio" | grep -q "failed"; then exit 1; fi; exit 0
+VEREDICTO: CAMBIOS

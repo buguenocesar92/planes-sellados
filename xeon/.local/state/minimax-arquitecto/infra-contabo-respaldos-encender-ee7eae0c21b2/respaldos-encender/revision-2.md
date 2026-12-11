@@ -1,0 +1,6 @@
+1. `roles/respaldos/files/respaldo:324`: el manifiesto se sube con una segunda invocación de `restic backup`, creando un snapshot separado del dump (`:285`). `respaldo` restaura solo el último snapshot (`:585`), que contendrá el manifiesto pero no el `.dump`; la restauración fallará en `hefesto-restauracion:171`. La corrección exacta es guardar dump y manifiesto en un único snapshot Restic, sin escribir el dump en disco del host. Los tests `tests/respaldos-conteos.bats:63` y `tests/integracion/restauracion-desechable.bats:60` deben modelar snapshots individuales; actualmente unen artificialmente ambos archivos y no detectan el fallo.
+
+VEREDICTO: CAMBIOS
+1. `roles/respaldos/files/respaldo:324`: el manifiesto se sube con una segunda invocación de `restic backup`, creando un snapshot separado del dump (`:285`). `respaldo` restaura solo el último snapshot (`:585`), que contendrá el manifiesto pero no el `.dump`; la restauración fallará en `hefesto-restauracion:171`. La corrección exacta es guardar dump y manifiesto en un único snapshot Restic, sin escribir el dump en disco del host. Los tests `tests/respaldos-conteos.bats:63` y `tests/integracion/restauracion-desechable.bats:60` deben modelar snapshots individuales; actualmente unen artificialmente ambos archivos y no detectan el fallo.
+
+VEREDICTO: CAMBIOS

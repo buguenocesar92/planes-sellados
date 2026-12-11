@@ -1,0 +1,348 @@
+# Plan — cotizador-tokens-headless (hefesto-cotizador: escalada de privilegios en tokens Headless API)
+
+Porta a `hefesto-cotizador` el arreglo de `hefesto-scaffold` (slug `tokens-headless-r2`, rama `fix/tokens-headless-permiso-propio`).
+`hefesto-cotizador` heredó del scaffold `HeadlessApiTokenResource.php`, `ListHeadlessApiTokens.php`, `config/filament-shield.php`
+y `database/seeders/RolesSeeder.php` idénticos (comprobado con `diff` contra hefesto-scaffold origin/develop).
+**Carril con datos de clientes** (orden del coordinador, 2-dic): el constructor es Claude (sonnet), nunca MiniMax;
+nadie consulta datos de producción.
+
+## Diagnóstico (hefesto-cotizador origin/develop c854948)
+
+- `app/Filament/Resources/HeadlessApiTokenResource.php:42-45`: `canViewAny()` devuelve `can('view_any_user')`,
+  el permiso de **ver usuarios**, no el de administrar credenciales de máquina.
+- `app/Filament/Resources/HeadlessApiTokenResource/Pages/ListHeadlessApiTokens.php:23-61`: la acción de cabecera
+  `issueToken` no tiene `->authorize()`. Sus habilidades (`:31-38`) no ofrecen `'*'` y Filament valida `in`
+  sobre `abilities.*` (`vendor/filament/forms/src/Components/CheckboxList.php:521`): un payload con `'*'` ya
+  falla hoy. El test del comodín es solo de regresión, no prueba la escalada.
+- `HeadlessApiTokenResource.php:47-69`: `form()` ofrece `'*'`, pero es código muerto (el recurso solo tiene la
+  página `index` y `issueToken` trae su propio schema). Se borra.
+- `HeadlessApiTokenResource.php:87-100`: la acción de fila `revoke` no tiene `->authorize()`.
+- `app/Policies/`: no existe `HeadlessApiTokenPolicy`. Sin policy, todo lo que Filament decide por Gate sobre
+  este modelo queda abierto en cuanto alguien quite el `canViewAny()` a mano.
+- **Vector:** un rol con `view_any_user` (p. ej. alguien de RR. HH. que solo consulta cuentas) entra a la
+  pantalla, emite un token `write:cms` (escribe en el CMS desde fuera del panel, saltándose las policies) o
+  revoca el token del build de Astro (denegación de servicio del sitio público). Nada queda en la auditoría.
+- **Super admin:** pasa por el `Gate::before` de Shield (`config/filament-shield.php`, `define_via_gate=true`).
+- `tests/Feature/PoliciesCubrenTodoTest.php:106` fija en 4 la cantidad de policies locales (solo `app/Policies/*.php`, sin subcarpetas); con la nueva son 5.
+- `spatie/laravel-activitylog` ya está en `composer.json:28`.
+- `app/Console/Commands/ManageHeadlessTokenCommand.php` emite por CLI con `--scopes` libres (la doc admite `'*'`).
+  La CLI exige shell en el servidor: queda fuera de alcance y `HeadlessApiToken::issue()` NO cambia.
+
+## Crítica
+
+El fondo (tests, policy, Shield, seeder) es el del plan `tokens-headless-r2` del scaffold, criticado en 4 rondas
+(Copilot ×2 con objeciones corregidas; Copilot sin cuota en la 3.ª; Opus de solo lectura: objeciones corregidas
+y SIN_OBJECIONES en la 4.ª). Port criticado contra el código de `hefesto-cotizador` por un Opus de solo lectura (sin datos): CRITICA: SIN_OBJECIONES. Filament: callMountedAction también revalida la autorización en 5.12.x.
+
+## Patrones de diseño (Refactoring Guru)
+
+¿Amerita patrón? No. Una policy de Laravel con un único permiso y dos `->authorize()` que la consultan.
+
+## Global
+
+- Permiso nuevo y único: **`manage_headless_api_token`** (mismo nombre que portafolio-backend 82e4c1b).
+- `App\Policies\HeadlessApiTokenPolicy` con `viewAny`, `create` y `update`; los tres devuelven
+  `$authUser->can('manage_headless_api_token')`. Se descubre sola (modelo en `App\Models`); no se registra a mano.
+- No se asigna a `administrator` en el seeder: por omisión solo `super_admin` (vía `Gate::before`).
+- Ningún `view_any_user` queda en el recurso ni en la página.
+- Verificación local SOLO liviana (regla de César 2-dic: sin carga en el Xeon): `php -l` y PHPStan acotado a los
+  archivos tocados, siempre por `~/bin/carga-segura`. Los tests Feature (MariaDB) los corre el CI del PR.
+- Commits con `git commit --only -- <rutas>`, en español, sin atribución a IA. Sin push ni PR (los hace el carril).
+- Prohibido: docker, suite completa, PHPStan sobre todo el repo, `@phpstan-ignore`, tocar el baseline,
+  `composer.*`, `phpstan.neon`, `.github/`, subir `CARGA_MAX*`, editar `verificacion.txt` o `.superpowers/`
+  fuera de `reporte.md`/`bloqueo.md`.
+
+## Tarea 1 — Tests que reproducen la escalada (solo tests, sin tocar `app/` ni `database/`)
+
+Crear los dos archivos de test y modificar `tests/Feature/PoliciesCubrenTodoTest.php` como se indica. Commit: `test(seguridad): reproduce la escalada de view_any_user sobre los tokens Headless API`.
+
+**Al terminar la Tarea 1 el constructor TERMINA la ronda** (escribe en `reporte.md` «Tarea 1 lista, espero el
+rojo del CI») y no empieza la Tarea 2. El carril empuja la rama, abre el PR y registra el rojo del CI con
+`verificar.sh cotizador-tokens-headless 1 --rojo '<scratchpad>/evidencia-pr.sh hefesto-cotizador <PR>'`. Ese rojo vale
+solo si los jobs fallidos fallan por los tests nuevos (escalada, policy inexistente, auditoría ausente, conteo 5
+de policies; los dos tests de auditoría pueden fallar por 403 al montar, porque su usuario no tiene
+`view_any_user`, y eso también vale) y el resto del CI no tiene fallos ajenos; el carril lo comprueba en el log del job y lo deja en
+`.superpowers/minimax/cotizador-tokens-headless/rojo-ci.txt`. Si hay un fallo ajeno, se investiga antes de la Tarea 2.
+En la ronda siguiente el constructor sigue desde la Tarea 2.
+
+### `tests/Feature/HeadlessTokensPermisoPropioTest.php`
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use App\Filament\Resources\HeadlessApiTokenResource\Pages\ListHeadlessApiTokens;
+use App\Models\HeadlessApiToken;
+use App\Models\User;
+use App\Policies\HeadlessApiTokenPolicy;
+use Database\Seeders\RolesSeeder;
+use Filament\Actions\Testing\TestAction;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
+
+use function Pest\Livewire\livewire;
+
+/**
+ * Escalada B1: la pantalla de tokens Headless API colgaba de `view_any_user`, así que quien
+ * solo podía LEER usuarios emitía tokens `write:cms` y revocaba el del build de Astro.
+ */
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    config()->set('mfa.enabled', false);
+    config()->set('headless.vpn_only_admin', false);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    foreach (['access_panel_admin', 'view_any_user', 'manage_headless_api_token'] as $p) {
+        Permission::findOrCreate($p, 'web');
+    }
+    Role::findOrCreate('super_admin', 'web');
+});
+
+function cuentaCon(string ...$permisos): User
+{
+    $u = User::factory()->create();
+    $u->givePermissionTo(['access_panel_admin', ...$permisos]);
+
+    return $u->refresh();
+}
+
+it('el modelo de tokens tiene su propia policy', function () {
+    expect(Gate::getPolicyFor(HeadlessApiToken::class))->toBeInstanceOf(HeadlessApiTokenPolicy::class);
+});
+
+it('quien solo puede ver usuarios no entra a la lista de tokens', function () {
+    $this->actingAs(cuentaCon('view_any_user'));
+    livewire(ListHeadlessApiTokens::class)->assertForbidden();
+});
+
+it('quien solo puede ver usuarios no puede emitir ni revocar según la policy', function () {
+    $u = cuentaCon('view_any_user');
+    $token = HeadlessApiToken::issue('astro')['token'];
+    expect(Gate::forUser($u)->denies('viewAny', HeadlessApiToken::class))->toBeTrue()
+        ->and(Gate::forUser($u)->denies('create', HeadlessApiToken::class))->toBeTrue()
+        ->and(Gate::forUser($u)->denies('update', $token))->toBeTrue();
+});
+
+it('la acción de emitir consulta la policy: sin create queda oculta y no emite', function () {
+    $this->actingAs(cuentaCon('manage_headless_api_token'));
+    Gate::before(fn ($user, string $ability) => $ability === 'create' ? false : null);
+
+    livewire(ListHeadlessApiTokens::class)
+        ->assertSuccessful()
+        ->assertActionHidden('issueToken')
+        // Llamada cruda (payload manipulado): callAction() exige que sea visible.
+        ->mountAction('issueToken')
+        ->assertActionNotMounted('issueToken');
+    expect(HeadlessApiToken::query()->count())->toBe(0);
+});
+
+it('emitir vuelve a consultar la policy al ejecutar, aunque la acción ya esté montada', function () {
+    $this->actingAs(cuentaCon('manage_headless_api_token'));
+    $c = livewire(ListHeadlessApiTokens::class)
+        ->mountAction('issueToken')
+        ->fillForm(['name' => 'x', 'abilities' => ['write:cms']]);
+    // Estado montado mientras se tenía permiso; se retira antes de ejecutar (payload reenviado).
+    Gate::before(fn ($user, string $ability) => $ability === 'create' ? false : null);
+    $c->callMountedAction();
+    expect(HeadlessApiToken::query()->count())->toBe(0);
+});
+
+it('la acción de revocar consulta la policy: sin update queda oculta y no revoca', function () {
+    $token = HeadlessApiToken::issue('astro')['token'];
+    $this->actingAs(cuentaCon('manage_headless_api_token'));
+    Gate::before(fn ($user, string $ability) => $ability === 'update' ? false : null);
+
+    livewire(ListHeadlessApiTokens::class)
+        ->assertSuccessful()
+        ->assertTableActionHidden('revoke', $token)
+        ->mountAction(TestAction::make('revoke')->table($token))
+        ->assertActionNotMounted(TestAction::make('revoke')->table($token));
+    expect($token->fresh()->revoked_at)->toBeNull();
+});
+
+it('revocar vuelve a consultar la policy al ejecutar, aunque la acción ya esté montada', function () {
+    $token = HeadlessApiToken::issue('astro')['token'];
+    $this->actingAs(cuentaCon('manage_headless_api_token'));
+    $c = livewire(ListHeadlessApiTokens::class)
+        ->mountAction(TestAction::make('revoke')->table($token));
+    Gate::before(fn ($user, string $ability) => $ability === 'update' ? false : null);
+    $c->callMountedAction();
+    expect($token->fresh()->revoked_at)->toBeNull();
+});
+
+it('con manage_headless_api_token entra, emite un token de lectura y revoca', function () {
+    $token = HeadlessApiToken::issue('viejo')['token'];
+    $this->actingAs(cuentaCon('manage_headless_api_token'));
+
+    livewire(ListHeadlessApiTokens::class)
+        ->assertSuccessful()
+        ->callAction('issueToken', data: ['name' => 'astro', 'abilities' => ['read:ssg']])
+        ->assertHasNoActionErrors();
+    expect(HeadlessApiToken::query()->where('name', 'astro')->sole()->abilities)->toBe(['read:ssg']);
+
+    livewire(ListHeadlessApiTokens::class)->callTableAction('revoke', $token);
+    expect($token->fresh()->revoked_at)->not->toBeNull();
+});
+
+it('el panel no emite el comodín total aunque el payload lo pida', function () {
+    $this->actingAs(cuentaCon('manage_headless_api_token'));
+    // Filament valida `in` contra las opciones del CheckboxList: '*' ya no es opción.
+    livewire(ListHeadlessApiTokens::class)
+        ->assertSuccessful()
+        ->callAction('issueToken', data: ['name' => 'x', 'abilities' => ['*']])
+        ->assertHasActionErrors();
+    expect(HeadlessApiToken::query()->count())->toBe(0);
+});
+
+it('el seeder crea el permiso y no se lo da al administrador', function () {
+    // El beforeEach lo creó: se borra para que solo el seeder pueda dejarlo en verde.
+    Permission::where('name', 'manage_headless_api_token')->delete();
+    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    $this->seed(RolesSeeder::class);
+    expect(Permission::where('name', 'manage_headless_api_token')->exists())->toBeTrue()
+        ->and(Role::findByName('administrator')->hasPermissionTo('manage_headless_api_token'))->toBeFalse();
+});
+```
+
+### `tests/Feature/HeadlessTokensAuditoriaTest.php`
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use App\Filament\Resources\HeadlessApiTokenResource\Pages\ListHeadlessApiTokens;
+use App\Models\HeadlessApiToken;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Activitylog\Models\Activity;
+use Spatie\Permission\Models\Permission;
+
+use function Pest\Livewire\livewire;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    config()->set('mfa.enabled', false);
+    config()->set('headless.vpn_only_admin', false);
+    Filament::setCurrentPanel(Filament::getPanel('admin'));
+    foreach (['access_panel_admin', 'manage_headless_api_token'] as $p) {
+        Permission::findOrCreate($p, 'web');
+    }
+    $this->u = User::factory()->create();
+    $this->u->givePermissionTo(['access_panel_admin', 'manage_headless_api_token']);
+    $this->actingAs($this->u->refresh());
+});
+
+it('emitir deja auditoría con el prefijo y sin el secreto', function () {
+    livewire(ListHeadlessApiTokens::class)
+        ->callAction('issueToken', data: ['name' => 'astro', 'abilities' => ['read:ssg']]);
+    $t = HeadlessApiToken::query()->sole();
+    $a = Activity::query()->where('event', 'token_emitido')->sole();
+    expect($a->causer_id)->toBe($this->u->id)
+        ->and($a->subject_id)->toBe($t->id)
+        ->and($a->properties['prefijo'])->toBe($t->token_prefix);
+    $json = (string) json_encode($a->properties->all());
+    expect($json)->not->toContain($t->token_hash)->and($json)->not->toContain($t->token_prefix.'_');
+});
+
+it('revocar deja auditoría con el prefijo', function () {
+    $t = HeadlessApiToken::issue('astro')['token'];
+    livewire(ListHeadlessApiTokens::class)->callTableAction('revoke', $t);
+    $a = Activity::query()->where('event', 'token_revocado')->sole();
+    expect($a->causer_id)->toBe($this->u->id)
+        ->and($a->subject_id)->toBe($t->id)
+        ->and($a->properties['prefijo'])->toBe($t->token_prefix);
+});
+```
+
+### Cambio en `tests/Feature/PoliciesCubrenTodoTest.php`
+
+Solo dos cambios: `toHaveCount(4, …)` → `toHaveCount(5, …)` y, en el comentario del final, la frase
+«hoy quedan 74 con las cuatro» → «hoy quedan 80 con las cinco» (3 métodos nuevos × 2 casos). El umbral `toBeGreaterThan(60, …)` no cambia. Nada más en ese archivo.
+
+Verificación de la Tarea 1 (constructor, liviana):
+`bash ~/.claude/skills/minimax-con-arquitecto-claude/scripts/verificar.sh cotizador-tokens-headless 1 '~/bin/carga-segura thr2-t1 -- sh -c "php -l tests/Feature/HeadlessTokensPermisoPropioTest.php && php -l tests/Feature/HeadlessTokensAuditoriaTest.php && php -l tests/Feature/PoliciesCubrenTodoTest.php"'`
+El rojo de fondo lo registra el carril con el CI del PR (ver arriba).
+
+## Tarea 2 — Policy propia y permiso propio en el recurso y sus dos acciones
+
+Archivos:
+- **Nuevo** `app/Policies/HeadlessApiTokenPolicy.php` (estilo de `app/Policies/SolicitudPolicy.php`:
+  `declare(strict_types=1)`, `HandlesAuthorization`, `Illuminate\Foundation\Auth\User as AuthUser`):
+  - `viewAny(AuthUser $authUser): bool`, `create(AuthUser $authUser): bool` y
+    `update(AuthUser $authUser, HeadlessApiToken $token): bool`, los tres `return $authUser->can('manage_headless_api_token');`
+    con el literal entre comillas simples (así lo lee `PoliciesCubrenTodoTest::permisosDeclaradosEn`).
+  - Sin otros métodos públicos. Docblock: por qué existe (credencial de máquina) y el aviso de que
+    `shield:generate` sin `--option=permissions` reescribiría el archivo (`policies.generate/merge` en true).
+- `HeadlessApiTokenResource.php`:
+  - `canViewAny()` → `return auth()->user()?->can('viewAny', HeadlessApiToken::class) ?? false;` (falla cerrado
+    aunque desaparezca la policy).
+  - En `revoke`: `->authorize(fn (HeadlessApiToken $record): bool => auth()->user()?->can('update', $record) ?? false)`.
+  - Borrar el método `form()` entero (código muerto que ofrecía `'*'`) y los `use` que queden sin uso
+    (`CheckboxList`, `TagsInput`, `TextInput`, `Schema` si ya no se usan).
+- `ListHeadlessApiTokens.php`:
+  - `issueToken` → `->authorize(fn (): bool => auth()->user()?->can('create', HeadlessApiToken::class) ?? false)`.
+  - Las opciones del `CheckboxList` no cambian. Sin filtro extra en `->action()`: Filament ya valida `in`.
+  - Sin `view_any_user` en ningún lado.
+- `config/filament-shield.php`: agregar `'manage_headless_api_token'` a `custom_permissions` (así aparece en
+  la pantalla de Roles y lo reparte quien tenga `update_role`) y `\App\Filament\Resources\HeadlessApiTokenResource::class`
+  a `resources.exclude` (así Shield no genera `view_any_headless_api_token`/`create_…` que no hacen nada, y un
+  `shield:generate` sin `--option=permissions` no reescribe la policy). Usar `use` arriba si el archivo ya
+  importa así las otras clases excluidas.
+- `database/seeders/RolesSeeder.php`: agregar `'manage_headless_api_token'` al arreglo `$permissions` (`:53-55`),
+  **sin** sumarlo a `$admin->syncPermissions`, con un comentario de una línea del porqué (credencial de máquina;
+  lo da el dueño del sistema a mano).
+
+Verificación (constructor):
+- `verificar.sh cotizador-tokens-headless 2 '~/bin/carga-segura thr2-t2-l -- sh -c "php -l config/filament-shield.php && php -l app/Policies/HeadlessApiTokenPolicy.php && php -l app/Filament/Resources/HeadlessApiTokenResource.php && php -l app/Filament/Resources/HeadlessApiTokenResource/Pages/ListHeadlessApiTokens.php && php -l database/seeders/RolesSeeder.php"'`
+- `verificar.sh cotizador-tokens-headless 2 '~/bin/carga-segura thr2-t2-stan -- ./vendor/bin/phpstan analyse --memory-limit=1G --no-progress app/Policies/HeadlessApiTokenPolicy.php app/Filament/Resources/HeadlessApiTokenResource.php app/Filament/Resources/HeadlessApiTokenResource/Pages/ListHeadlessApiTokens.php database/seeders/RolesSeeder.php'`
+
+Commit: `fix(seguridad): los tokens Headless API exigen manage_headless_api_token vía su propia policy, no view_any_user`.
+
+## Tarea 3 — Auditoría de emisión y revocación (nunca el secreto)
+
+- `ListHeadlessApiTokens.php`, justo después de `issue`:
+  `activity('headless')->causedBy(auth()->user())->performedOn($issued['token'])->event('token_emitido')->withProperties(['nombre' => $name, 'habilidades' => $abilities, 'prefijo' => $issued['token']->token_prefix])->log('token_emitido');`
+- `HeadlessApiTokenResource.php`, justo después de `$record->revoke()`:
+  lo mismo con `performedOn($record)`, `event('token_revocado')` y `withProperties(['nombre' => $record->name, 'prefijo' => $record->token_prefix])`.
+- Nunca `plainTextToken`, `token_hash` ni el prefijo seguido de `_`.
+
+Verificación: los mismos dos comandos de la Tarea 2 con `3` en vez de `2` y nombres `thr2-t3-l` / `thr2-t3-stan`
+(solo los dos archivos de Filament).
+
+Commit: `feat(seguridad): auditoría de emisión y revocación de tokens Headless con el prefijo, nunca el secreto`.
+
+## Tarea 4 — CHANGELOG
+
+`CHANGELOG.md`, sección «Seguridad» de la versión sin publicar (en este repo la sección es «## Sin publicar»; agregar «### Seguridad» dentro si no existe): el permiso `manage_headless_api_token` es nuevo y exigido para ver,
+emitir y revocar tokens Headless API; `view_any_user` ya no basta; los sistemas desplegados deben dárselo a quien
+hoy emite tokens (si no, solo `super_admin` podrá: falla cerrado); se puede asignar desde la pantalla de Roles de Shield (es un permiso personalizado).
+
+Verificación: `verificar.sh cotizador-tokens-headless 4 'grep -q manage_headless_api_token CHANGELOG.md'`.
+Commit: `docs(changelog): permiso manage_headless_api_token para los tokens Headless API`.
+
+## Verificación final (la registra el carril)
+
+Push de la rama, PR a `develop` de `buguenocesar92/hefesto-cotizador` y
+`GH_TOKEN=… bash $S/verificar.sh cotizador-tokens-headless final '<scratchpad>/evidencia-pr.sh hefesto-cotizador <PR>'`
+(todo pass/skipping y `headRefOid` = HEAD). Si el CI falla, el carril deja el log en
+`.superpowers/minimax/cotizador-tokens-headless/ci-fallo.txt` y el constructor lo lee primero en la ronda siguiente.
+
+## Fuera de alcance
+
+- La CLI `hefesto:api-token` y `HeadlessApiToken::issue()` (siguen aceptando `'*'`): invocar artisan exige
+  shell en el servidor, que ya equivale a control total del sistema (lee `.env` y la base); no es una frontera
+  de privilegios del panel.
+- Que `read:ssg` no escriba ya lo cubre `tests/Feature/HeadlessApiAutoEndpointsTest.php:183` (token `lector-ssg`);
+  las rutas `/api/v1/*` no cambian.
+- Expiración obligatoria, rotación, vista de uso de tokens; `EnsureVpnOrTunnelAccess`.
+- Dar el permiso a `administrator` (si César lo quiere, otro cambio).
+- Cualquier otro archivo de `hefesto-cotizador`; `.github/` es de la sesión dev-9f.
+
+PLAN_LISTO

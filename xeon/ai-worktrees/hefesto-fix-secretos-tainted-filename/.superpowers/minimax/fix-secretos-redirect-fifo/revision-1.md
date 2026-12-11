@@ -1,0 +1,9 @@
+Revisión completada contra el [plan sellado](file:///home/cesar/.local/state/minimax-arquitecto/hefesto-fix-secretos-tainted-filename-8a61df4e641c/fix-secretos-redirect-fifo/plan.md):
+
+- **Tarea 1**: [SecretosDeArchivo.php](file:///home/cesar/ai-worktrees/hefesto-fix-secretos-tainted-filename/app/Support/Despliegue/SecretosDeArchivo.php#L28-L51) descarta claves con prefijo `REDIRECT_` junto a `HTTP_` y actualiza el docblock. El test de aceptación en [SecretosDeArchivoTest.php](file:///home/cesar/ai-worktrees/hefesto-fix-secretos-tainted-filename/tests/Feature/SecretosDeArchivoTest.php#L132-L144) se verificó en rojo antes del fix y en verde después.
+- **Tarea 2**: Test de rechazo de FIFO (`posix_mkfifo`) añadido en [SecretosDeArchivoTest.php](file:///home/cesar/ai-worktrees/hefesto-fix-secretos-tainted-filename/tests/Feature/SecretosDeArchivoTest.php#L232-L241) sin modificar la clase.
+- **Tarea 3**: Test de rechazo de enlace simbólico a directorio hermano con el mismo prefijo añadido en [SecretosDeArchivoTest.php](file:///home/cesar/ai-worktrees/hefesto-fix-secretos-tainted-filename/tests/Feature/SecretosDeArchivoTest.php#L203-L218) con limpieza en `finally`.
+- **Tarea 4**: Eliminado el test duplicado al final de [SecretosDeArchivoTest.php](file:///home/cesar/ai-worktrees/hefesto-fix-secretos-tainted-filename/tests/Feature/SecretosDeArchivoTest.php), conservando el de la línea 117, y documentado el cambio en [CHANGELOG.md](file:///home/cesar/ai-worktrees/hefesto-fix-secretos-tainted-filename/CHANGELOG.md#L12-L13).
+- **Alcance y verificaciones**: Solo se modificaron los tres archivos permitidos y [verificacion.txt](file:///home/cesar/ai-worktrees/hefesto-fix-secretos-tainted-filename/.superpowers/minimax/fix-secretos-redirect-fifo/verificacion.txt) registra salidas `exit=0` para Pest, PHPStan y Pint tanto en la tarea 4 como en `final`.
+
+VEREDICTO: APROBADO

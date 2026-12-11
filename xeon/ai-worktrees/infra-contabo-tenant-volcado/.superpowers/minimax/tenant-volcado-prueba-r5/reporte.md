@@ -1,0 +1,1 @@
+- Tarea 4, rojo t4: no fallaron exactamente los cuatro @test nuevos de bucket, bases y restos (ver verificacion.txt).

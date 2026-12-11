@@ -1,0 +1,13 @@
+Revisión completada contra [plan.md](file:///home/cesar/.local/state/minimax-arquitecto/infra-contabo-alertas-wg-b19e60854d56/alertas-wg-clasificar/plan.md) (ronda 1 de 4):
+
+- **Alcance y commits**: 1 commit único (`92de7c40`) con el mensaje exacto del plan y los 4 archivos esperados ([log.txt](file:///home/cesar/.local/state/minimax-arquitecto/infra-contabo-alertas-wg-b19e60854d56/alertas-wg-clasificar/log.txt), [diff.patch](file:///home/cesar/.local/state/minimax-arquitecto/infra-contabo-alertas-wg-b19e60854d56/alertas-wg-clasificar/diff.patch)). Sin cambios fuera de alcance.
+- **Implementación y espejos**:
+  - [roles/alertas_envio/vars/main.yml](file:///home/cesar/ai-worktrees/infra-contabo-alertas-wg/roles/alertas_envio/vars/main.yml#L38-L39): agrega `WG_REVERSION_FALLIDA` y `WG_REVERTIDO` en `alertas_envio_criticas` con los comentarios y ubicación exactos del plan (dentro del límite de 120 columnas de [.yamllint](file:///home/cesar/ai-worktrees/infra-contabo-alertas-wg/.yamllint#L3)).
+  - [roles/alertas_envio/files/alerta-enviar](file:///home/cesar/ai-worktrees/infra-contabo-alertas-wg/roles/alertas_envio/files/alerta-enviar#L34-L41): actualiza únicamente `INMEDIATAS_DEFECTO` manteniendo el orden exacto de `alertas_envio_criticas`.
+- **Tests**:
+  - [tests/alertas-destino.bats](file:///home/cesar/ai-worktrees/infra-contabo-alertas-wg/tests/alertas-destino.bats#L108-L114): incluye `WG_REVERSION_FALLIDA` y `WG_REVERTIDO` en `deben`, protegiendo que no puedan degradarse a `solo_resumen`, junto con el extractor del catálogo (`:91-98`) y la paridad de `INMEDIATAS_DEFECTO` (`:157-168`).
+  - [tests/alertas-envio.bats](file:///home/cesar/ai-worktrees/infra-contabo-alertas-wg/tests/alertas-envio.bats#L456): actualiza la línea literal esperada de `ALERTAS_ENVIO_INMEDIATAS` renderizada por [envio.env.j2](file:///home/cesar/ai-worktrees/infra-contabo-alertas-wg/roles/alertas_envio/templates/envio.env.j2#L4).
+- **Verificaciones ([verificacion.txt](file:///home/cesar/ai-worktrees/infra-contabo-alertas-wg/.superpowers/minimax/alertas-wg-clasificar/verificacion.txt))**: coinciden con todos los comandos del plan — rojo previo (`exit=1` en `:97` y `:116`), verde `bats` (76/76 `ok`), `yamllint` (`exit=0`), comprobación git final, `red-team-fuzzer` (0 hallazgos), `universal-pattern-detector --with-semgrep` (0 hallazgos) y checks remotos del PR #86 (`Tests (bats)`, `Lint (yamllint, ansible-lint, shellcheck)`, `Secretos (gitleaks)` en `pass`).
+- **Seguridad**: sin hallazgos (solo entradas declarativas de catálogo y aserciones de tests; sin secretos ni superficie de inyección).
+
+VEREDICTO: APROBADO

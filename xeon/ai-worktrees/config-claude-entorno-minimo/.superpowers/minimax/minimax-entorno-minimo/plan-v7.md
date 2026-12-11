@@ -1,0 +1,355 @@
+Zona sensible: lanzador del constructor (`minimax-construye.sh`). Construye Codex, o sonnet si Codex no tiene cuota. Mientras este lanzador no esté instalado, MiniMax todavía no construye en zona sensible (César, 4-dic, en directo). Revisa Claude Opus por orden de Brain, y su aprobación es definitiva.
+
+# minimax-entorno-minimo: MiniMax construye sin credenciales a la vista (v7, lista blanca)
+
+`K=skills/minimax-con-arquitecto-claude`, `S=$PWD/$K/scripts`.
+
+## Datos de cliente: no
+
+## Diagnóstico
+
+El 4-dic César autorizó en directo que MiniMax construya también en zona sensible, con una condición: un **lanzador de entorno mínimo**.
+
+Hoy `minimax-construye.sh:101-106` ejecuta `MINIMAX_KEY_FILE="$CUENTA_RUTA" claude-switch minimax -p …` con `bypassPermissions` y **hereda todo**:
+
+- el entorno completo: `GH_TOKEN`, `SSH_AUTH_SOCK`, `DBUS_*` y las `*_API_KEY`;
+- todo `$HOME`: gh, ssh, sops, gnupg, codex, gemini, las otras keys de MiniMax, los historiales de shell, las transcripciones de `~/.claude` de las tres entidades y los otros repos de `~/Dev`;
+- `/run/user/$UID`, con el bus de systemd, que permite ejecutar procesos fuera del sandbox, el llavero y el agente SSH;
+- `/tmp`, con los sockets de tmux y X11;
+- `/proc` del host, con el `environ` de otros procesos.
+
+**Por qué lista blanca.** La primera versión de este plan tapaba directorios uno por uno (lista negra). Dos críticas de Opus encontraron 23 huecos en total: rutas olvidadas, montajes con escritura que deshacían máscaras, `~/.claude` y el git common dir como salida del sandbox, y `/tmp` con sockets. La v2 invierte el enfoque: **`$HOME`, `/tmp`, `/run/user` y `/dev/shm` arrancan vacíos (tmpfs)**, y solo se vuelve a montar lo indispensable para construir. Lo que falte hace fallar el build de forma visible; nunca expone nada en silencio.
+
+`claude-switch` (`~/.local/bin/claude-switch:96-108`) lee la key desde `MINIMAX_KEY_FILE`, exporta `ANTHROPIC_AUTH_TOKEN` y ejecuta `claude`. Con `MINIMAX_KEY_FILE` definido no carga `minimax-cuentas.sh` (`:84`).
+
+**Herramientas comprobadas el 4-dic:**
+
+- `red-team-fuzzer`, `universal-pattern-detector` y `bats` están en `/usr`.
+- `claude` está en `~/.local/bin/claude` y apunta a `~/.local/share/claude/versions/…`.
+- `semgrep` está en `~/.local/bin` y apunta a `~/.local/share/uv/tools/semgrep`.
+
+**Consecuencias aceptadas:**
+
+- **El resto de `/` es legible** en solo lectura (`/etc`, `/opt`, `/usr`, `/var` salvo `/var/tmp`). Si ahí hay secretos legibles por el usuario, quedan a la vista.
+- **`/run/systemd/resolve`** (o el directorio de `resolv.conf` bajo `/run`) se ve en solo lectura, con el socket varlink de resolved: es lo único de `/run` que vuelve.
+- **La skill no la construye MiniMax:** `minimax-construye.sh` se niega cuando el repo contiene la skill o los hooks (siempre en `config-claude`). Los cambios a la skill los construye Codex o sonnet.
+
+- **Sin bus de usuario:** `~/bin/carga-segura` (`systemd-run --user`) no corre dentro. Las verificaciones que lo usan las corre el coordinador, y el prompt lo dice.
+- **Sin credenciales de composer ni npm:** los paquetes privados no se instalan dentro.
+- **Sin `CLAUDE.md`, skills ni hooks globales:** el constructor corre con una configuración de Claude efímera. Las reglas le llegan por el prompt y por `--settings "$DENEGAR_SENSIBLES"`.
+- **La red queda abierta**, porque el constructor la necesita para la API y los paquetes. Los **sockets abstractos de unix** (en este host hay X11 abstracto, `@/tmp/.X11-unix/X0`/`X1`, comprobado con `ss -xl` el 4-dic: permitiría inyectar teclas en las terminales de César) **no** quedan alcanzables: se cierran con Landlock (`LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET`, ABI ≥ 6; el kernel es 7.0). Ver `entorno-minimo-landlock.py`.
+
+## Patrones de diseño (Refactoring Guru)
+
+No aplica. Son funciones que arman los argumentos de `bwrap` y `env -i`, igual que `_critico_gemini_args` y `_entorno_agy`.
+
+## Tarea 1: `$K/scripts/entorno-minimo.sh` y su uso en `minimax-construye.sh`
+
+### Archivo nuevo `$K/scripts/entorno-minimo.sh`
+
+Es una biblioteca: se carga con `source` y no tiene `set -e` propio. La única variable que cambia el aislamiento es `ENTORNO_MINIMO_BWRAP` (costura de test, y por lo tanto un interruptor que **queda registrado**): se acepta solo si es una ruta absoluta a un ejecutable; si no, `disponible` falla. Por defecto es `$(command -v bwrap)`. Es una variable **propia** del entorno mínimo: no se usa `ARQ_BWRAP` (`proveedores.sh:19`, `claude-arquitecto.sh:79` y `criticos.sh` la usan con otro contrato, que admite rutas relativas). `ENTORNO_MINIMO_BWRAP` se agrega al `unset` de `tests/aislar.bash`. Una función interna `_entorno_minimo_bw` devuelve esa ruta absoluta y la usan `_disponible` y `_bwrap`. Si `ENTORNO_MINIMO_BWRAP` está definida y su `realpath` difiere del de `command -v bwrap`, `entorno_minimo_ejecutar` escribe en stderr `entorno mínimo: AVISO ENTORNO_MINIMO_BWRAP=<ruta> no es el bwrap del sistema`.
+
+Al hacer `source` se asignan **sin condición** (arreglos; no se leen del entorno):
+
+- `ENTORNO_MINIMO_SOCKETS_DOCKER=(/var/run/docker.sock /run/docker.sock)`;
+- `ENTORNO_MINIMO_HERRAMIENTAS=(claude claude-switch semgrep git bats red-team-fuzzer universal-pattern-detector php composer node npm python3)`; el paso 4 recorre este arreglo.
+
+**`entorno_minimo_disponible`.** Sale 0 solo si `[[ "$(/usr/bin/env -i PATH=/usr/bin:/bin "$bw" --unshare-pid --ro-bind / / --dev /dev --proc /proc -- /bin/echo entorno-minimo-ok 2>/dev/null)" == entorno-minimo-ok ]]`, donde `bw` es el bwrap resuelto y absoluto. En cualquier otro caso sale 1 (bwrap ausente, relativo, o que no ejecuta el comando: `/usr/bin/true` falla).
+
+**Archivo nuevo `$K/scripts/entorno-minimo-landlock.py`.** Lanzador de un paso: con `ctypes` (sin dependencias) llama a `landlock_create_ruleset(NULL, 0, LANDLOCK_CREATE_RULESET_VERSION)` para leer el ABI; si es < 6 o falla, escribe `entorno mínimo: landlock sin scope de sockets abstractos` en stderr y sale 1. Si no, crea un ruleset con `handled_access_fs=0`, `handled_access_net=0` y `scoped=LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET | LANDLOCK_SCOPE_SIGNAL`, hace `prctl(PR_SET_NO_NEW_PRIVS,1,0,0,0)`, `landlock_restrict_self(fd, 0)` y `os.execv(argv[1], argv[1:])`. Si `argv[1]` no es una ruta absoluta, sale 1 antes de todo. Valores fijos: `libc = ctypes.CDLL(None, use_errno=True)`; `struct landlock_ruleset_attr { u64 handled_access_fs; u64 handled_access_net; u64 scoped; }` (24 bytes, `ctypes.Structure` con tres `c_uint64`); `LANDLOCK_CREATE_RULESET_VERSION=1`; `LANDLOCK_SCOPE_ABSTRACT_UNIX_SOCKET=1`; `LANDLOCK_SCOPE_SIGNAL=2`; `PR_SET_NO_NEW_PRIVS=38`; `landlock_create_ruleset(ctypes.byref(attr), 24, 0)`. Cualquier retorno negativo → stderr `entorno mínimo: landlock falló` y sale 1. Los números de syscall se toman para x86_64 (444, 445, 446) y aarch64 (mismos números, tabla genérica); otra arquitectura → sale 1. Se invoca con `python3 -I`.
+
+`entorno_minimo_disponible` además exige que `/usr/bin/env -i PATH=/usr/bin:/bin "$bw" … -- /usr/bin/python3 -I "$SCRIPT_DIR/entorno-minimo-landlock.py" /bin/echo entorno-minimo-ok` imprima `entorno-minimo-ok`.
+
+**El entorno se limpia afuera, antes de bwrap**, para que ningún binario resuelto por `PATH` (ni `bwrap` ni `python3` ni `env`) corra con los secretos: el paso 4 de `entorno_minimo_ejecutar` es `/usr/bin/env -i "${ENV_MINIMO[@]}" "${BWRAP_MINIMO[@]}" -- /usr/bin/python3 -I "$SCRIPT_DIR/entorno-minimo-landlock.py" "$cmd" "${@:2}"`, donde `cmd` es `$1` resuelto afuera con el PATH **saneado** de `ENV_MINIMO` (`PATH=<saneado> command -v -- "$1"`) y debe ser absoluto; si no se resuelve, `entorno mínimo: comando no encontrado` y sale 1. `BWRAP_MINIMO[0]` es la ruta absoluta de bwrap, y `/usr/bin/python3` y `/usr/bin/env` son rutas fijas.
+
+**`entorno_minimo_env <cfgdir> <plan>`.** Llena el arreglo global `ENV_MINIMO`.
+
+- **Siempre:**
+  - `HOME=$HOME`, `TMPDIR=/tmp` y `DISABLE_AUTOUPDATER=1` (`~/.local/share/claude` está en solo lectura);
+  - `CLAUDE_CONFIG_DIR=<cfgdir>`;
+  - `PATH=<saneado>`: se parte en `:`, se descartan las entradas vacías y las que no empiezan con `/`, y se conserva el orden.
+- **Solo si están definidas**, de esta lista blanca cerrada:
+  ```
+  USER LOGNAME SHELL LANG LC_ALL LC_CTYPE TERM XDG_STATE_HOME
+  MINIMAX_KEY_FILE MINIMAX_MODEL MINIMAX_MAX_CONTEXT_TOKENS MINIMAX_MAX_OUTPUT_TOKENS
+  MINIMAX_SIN_MCP MINIMAX_PERMISOS MINIMAX_MAX_TURNOS
+  GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+  HTTP_PROXY HTTPS_PROXY NO_PROXY SSL_CERT_FILE SSL_CERT_DIR NODE_EXTRA_CA_CERTS
+  ```
+- **Docker permitido** (`grep -qx '## Docker permitido' "$plan"`): se agrega `DOCKER_HOST=unix:///run/user/$UID/docker.sock`, solo si ese socket existe. Sin la línea, nunca hay `DOCKER_HOST`.
+
+**`entorno_minimo_bwrap <repo> <keyfile> <plan> <state> <cfgdir>`.** Llena el arreglo global `BWRAP_MINIMO`. `keyfile` puede ser `-` (sin key: no se monta nada); si no es `-`, sale 1 cuando no es un archivo regular. Los argumentos van **en este orden exacto**, y cada montaje opcional se agrega solo si la ruta existe:
+
+1. `"$bw"` (absoluto, de `_entorno_minimo_bw`) `--die-with-parent --unshare-pid --unshare-ipc --new-session --ro-bind / / --dev /dev --tmpfs /dev/shm --proc /proc`
+2. `--tmpfs /tmp`, `--tmpfs /run` (cubre `/var/run`, que es symlink, y todos los sockets del sistema: dbus, libvirt, snapd, podman, docker), para el DNS: `t=$(readlink -f /etc/resolv.conf)`; si `t` está bajo `/run`, `--ro-bind "$(dirname "$t")" "$(dirname "$t")"` (sirve para systemd-resolved, NetworkManager y resolvconf), `--tmpfs /run/user/$UID`, `--tmpfs /var/tmp`, `--tmpfs` de `/mnt`, `/media` y `/srv` si existen, y `--tmpfs "$HOME"`. Así desaparecen sockets, buses, secretos, historiales, `~/.claude`, `~/Dev` y `~/ai-worktrees`. `connect()` a un socket no se bloquea con solo lectura: por eso `/run` va vacío y no en solo lectura.
+3. `--tmpfs "${XDG_STATE_HOME:-$HOME/.local/state}/minimax-arquitecto"`. No se ven los planes de otros slugs ni de otras entidades.
+4. **Solo lectura, en la misma ruta.** Para las herramientas `claude`, `claude-switch`, `semgrep`, `git`, `bats`, `red-team-fuzzer`, `universal-pattern-detector`, `php`, `composer`, `node`, `npm` y `python3`:
+   - se resuelven afuera con `command -v`;
+   - si `p=command -v` o `r=$(readlink -f "$p")` quedan bajo `$HOME` o bajo `/tmp`, se montan **archivos, no el directorio de `p`**:
+     - `r` bajo `$HOME/.local/share/<x>/<y>/…`: `--ro-bind` de `$HOME/.local/share/<x>/<y>` (dos niveles, p. ej. `claude/versions`, `uv/tools`); además, si existe `$HOME/.local/share/uv/python` y `r` está bajo `uv/`, `--ro-bind` de `uv/python` (el intérprete de las herramientas de uv);
+     - dentro de cada raíz montada (en este punto y en el de `R`), se tapan con `--ro-bind /dev/null` los archivos `credentials*`, `credentials.toml`, `.credentials*`, `etc/npmrc` y `.npmrc` que existan (búsqueda con `find <raíz> -maxdepth 3`); si no está bajo `.local/share`, el padre de `r` se llama `bin` y `R=dirname "$(dirname "$r")"` **no** es `$HOME`, `$HOME/.local` ni un ancestro de `$HOME`, `--ro-bind "$R" "$R"` (raíz de la instalación, p. ej. `~/.nvm/versions/node/vX`); en cualquier otro caso, `--ro-bind "$r" "$r"` (solo el archivo). Así `~/.local/bin/claude-switch` (archivo regular) monta solo ese archivo;
+     - si `p` es un symlink: `--symlink "$r" "$p"` (bwrap crea los directorios padres vacíos); si no lo es: `--ro-bind "$p" "$p"`;
+   - **nunca** se agrega `$HOME` entero, `$HOME/.local` entero, `$HOME/.local/bin` entero ni `$HOME/.config`.
+5. (Sin uso: la skill se monta en el paso 10.)
+6. **Escritura:**
+   - `--bind "$repo" "$repo"`;
+   - el common dir `c=$(git -C "$repo" -c core.fsmonitor=false rev-parse --path-format=absolute --git-common-dir)` y el git dir propio `g=$(git -C "$repo" -c core.fsmonitor=false rev-parse --absolute-git-dir)`. **Siempre** `--bind "$c" "$c"` (aunque `c` esté dentro de `$repo`: así `.git` es punto de montaje y `mv .git …` da `EBUSY`), y si `g != c`, también `--bind "$g" "$g"` después de los `--ro-bind` de `worktrees`. Si existe `$c/modules`, `--ro-bind "$c/modules" "$c/modules"` (config y hooks de submódulos). Si existe `$c/worktrees`, `--ro-bind "$c/worktrees" "$c/worktrees"` y luego, si `g != c`, `--bind "$g" "$g"` (solo el worktree propio queda escribible). Si `g != c`, después del `--bind "$c"`, `--ro-bind` de `$c/HEAD` y `$c/index` cuando existan (archivos del checkout principal);
+   - después, **siempre**: afuera se crean si faltan (`: >>` para archivos, `mkdir -p` para directorios) `$c/config`, `$c/config.worktree`, `$g/config.worktree` (si `g != c`), `$c/hooks` y `$c/info`, y todos van con `--ro-bind`. Un archivo que no existe no puede quedar creable adentro;
+   - la caché por repo: `id=$(basename "$(dirname "$state")")`, `mkdir -p -m 700 "$HOME/.cache/entorno-minimo/$id"` afuera y `--bind "$HOME/.cache/entorno-minimo/$id" "$HOME/.cache"`. Cada repo (y por lo tanto cada entidad) tiene su caché;
+   - `--bind "$cfgdir" "$cfgdir"`.
+7. **Estado:**
+   - `--ro-bind "$state" "$state"`.
+   - **Espejo:** si `$state/verificacion.espejo` ya existe, `--bind` de ese archivo. Si no existe y tampoco existe `verificacion.txt` del slug (`$repo/.superpowers/minimax/<slug>/verificacion.txt`, donde `slug=$(basename "$state")`), primero se crea vacío con `: >>` y se hace `--bind`. Si existe `verificacion.txt` pero no el espejo, no se crea nada: crear un espejo vacío lo haría distinto de `verificacion.txt`, y `comprobar-entrega.sh` (regla del espejo) rechazaría por diferencia.
+   - **Candado:** siempre `: >> "$state/verificar.lock"` afuera y `--bind` de ese archivo, para que constructor y coordinador compartan el mismo candado.
+8. `--ro-bind "$keyfile" "$keyfile"`, salvo que `keyfile` sea `-`.
+9. **Docker permitido:** si `grep -qx '## Docker permitido' "$plan"`: `--bind` de `/run/user/$UID/docker.sock` si existe, y `--bind` de cada ruta de `ENTORNO_MINIMO_SOCKETS_DOCKER` que sea socket. Si no está permitido, cada ruta de `ENTORNO_MINIMO_SOCKETS_DOCKER` que sea socket y **no** quede bajo `/run`, `/var/run`, `/tmp` ni `$HOME` (ya vacíos) se tapa con `--ro-bind /dev/null <ruta>`.
+10. **Skill y punteros de git, siempre después de todo `--bind` que los contenga** (en bwrap, el montaje posterior del padre tapa al hijo):
+    - `--ro-bind` del directorio de la skill: el `realpath` de `$SCRIPT_DIR/..`, y además el `$SCRIPT_DIR/..` sin resolver si es distinto. Hace falta para `verificar.sh`, `comprobar-*.sh` y `$DENEGAR_SENSIBLES`;
+    - si `$repo/.git` es un archivo: `--ro-bind "$repo/.git" "$repo/.git"`;
+    - si `g != c`: `--ro-bind` de `$g/commondir` y de `$g/gitdir`;
+    - antes de todo esto, `entorno_minimo_bwrap` sale 1 si `realpath -m "$SCRIPT_DIR/.."` es `$HOME`, un ancestro de `$HOME` o un ancestro de `$state` (montarla destaparía lo que ocultan los tmpfs);
+    - si `g == c`: no se monta nada extra, pero `minimax-construye.sh` comprueba después que no apareció `$g/commondir` (ver abajo).
+11. `--chdir "$repo"`.
+
+Regla general: todo `--ro-bind` va después de cualquier `--bind` que lo contenga.
+
+**`entorno_minimo_ejecutar <repo> <keyfile> <plan> <state> -- <comando…>`:**
+
+1. Si corresponde, escribe primero el `AVISO ENTORNO_MINIMO_BWRAP=` en stderr (antes de todo lo demás). Luego llama a `entorno_minimo_disponible`. Si falla, imprime en stderr `entorno mínimo: bwrap no disponible` y sale 1, sin ejecutar nada.
+2. Crea `cfgdir="$(mktemp -d "${TMPDIR:-/tmp}/entorno-minimo-cfg.XXXXXX")"` (modo 700), vacío. **Sin `trap`** (un `trap … RETURN` queda instalado tras retornar y rompe a los llamadores con `set -u`). El CLI de Claude escribe ahí su configuración de esa corrida.
+3. Llama a las funciones `_env` y `_bwrap`. Si alguna falla, imprime en stderr `entorno mínimo: <motivo>`, hace `rm -rf "$cfgdir"` y sale 1, sin ejecutar el comando.
+4. `local rc=0; "${BWRAP_MINIMO[@]}" -- python3 -I "$SCRIPT_DIR/entorno-minimo-landlock.py" env -i "${ENV_MINIMO[@]}" "$@" || rc=$?; rm -rf "$cfgdir"; return "$rc"`. La limpieza no depende del `set -e` del llamador.
+
+### Cambio en `minimax-construye.sh`
+
+- Se agrega `source "$SCRIPT_DIR/entorno-minimo.sh"`.
+- Entre `:89` (`: > "$LOG"`) y `:92` se agrega `entorno_minimo_disponible || die "entorno mínimo: bwrap no disponible"`. Si falla, no se llama a `elegir_cuenta` ni a `curl`. Si pasa, se anexa al `$LOG` la línea `entorno mínimo: bwrap=<ruta absoluta usada>`, y la línea `entorno mínimo: AVISO ENTORNO_MINIMO_BWRAP=…` cuando corresponde.
+- Antes de ese chequeo, `die "entorno mínimo: el repo contiene la skill o los hooks"` si se cumple cualquiera (siempre con `realpath -m`, que no falla si la ruta no existe; las rutas inexistentes se saltan):
+  - `realpath -m "$REPO"` es igual a, o contiene, `realpath -m "$SCRIPT_DIR/.."`, `realpath -m "$HOME/.claude/skills"` o `realpath -m "$HOME/.claude/hooks"`;
+  - existe `$REPO/skills/minimax-con-arquitecto-claude`;
+  - el common dir de `$REPO` es igual al de `git -C "$SCRIPT_DIR" rev-parse --path-format=absolute --git-common-dir` (cuando la skill está en un repo git).
+- **git endurecido:** todo `git` que el lanzador corra sobre `$REPO` (rev-parse, diff, status, branch) usa `GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null git -c core.fsmonitor=false -c core.hooksPath=/dev/null` y, en `diff`, `--no-ext-diff --no-textconv`; si `claude-arquitecto.sh`/`comun.sh` ya tienen un `git_seguro`, se reutiliza.
+- **Symlinks en `$WORK`:** antes de `:23`, `die` si `realpath "$WORK"` no queda bajo `realpath "$REPO"`, o si `$WORK/plan.md`, `$WORK/revision-$ronda.md` o el `$LOG` de la ronda son symlink; y `rm -f` antes de cada escritura en ellos (`:23`, `:40`, `:89`).
+- **Base:** inmediatamente después del chequeo «contiene la skill» y antes de `entorno_minimo_disponible`: `BASE="$(cat "$STATE/base.txt")"`, validada con `^[0-9a-f]{40}$` como en `claude-arquitecto.sh:1114`; si falta o no valida, `die`.
+- **Dónde van las comprobaciones posteriores:** inmediatamente después de la línea del `claude-switch` y **antes** del `if (( rc == 0 ))` (`:107`), para que corran también cuando el constructor sale 0.
+- **Punteros de git** (las capturas «antes» van antes del `while true` de `:93`): antes de lanzar, además de lo siguiente, se guarda `stat -c '%d:%i'` de `$REPO/.git` y de `$c/config`, y el sha256 de `$c/HEAD` y `$c/index` si `g != c`; después de cada corrida, si cambian → mismo `die`. Y se calculan una vez, afuera, `g` y `c`, y se guarda `sha256sum` de `$REPO/.git` (si es archivo), `$g/commondir` y `$g/gitdir` (los que existan); si `g == c`, se registra que `$g/commondir` no existe. Después de **cada** corrida del constructor, y antes de cualquier otro `git` del script, se recalcula; si algo cambió o apareció `$g/commondir`, `die "entorno mínimo: punteros de git alterados"` (código 1).
+- **Config ejecutable del repo:** antes del `while true`, se guarda afuera un inventario `find` + `sha256sum` (incluye archivos ignorados por git y symlinks como tales, sin seguirlos) de `.claude/`, `.mcp.json`, `.envrc`, `.githooks/`, `.husky/`, `.vscode/`, `.gemini/`, `.codex/`, `.cursor/`, `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` y de los archivos de install/CI de abajo. Después de cada corrida (tras la comprobación de punteros) se compara con el inventario, y además se miran `git diff --name-only "$BASE"..HEAD` y `git status --porcelain --ignore-submodules=all` (con git endurecido):
+  - si cambian `.claude/`, `.mcp.json`, `.envrc`, `.githooks/`, `.husky/`, `.vscode/`, `.gemini/`, `.codex/` o `.cursor/` (config que un agente o editor ejecuta al abrir el repo, antes de que alguien lea un aviso): `die "entorno mínimo: toca configuración ejecutable: <rutas>"` (código 1). Un plan que necesite cambiar esos archivos no lo construye MiniMax;
+  - si cambian `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.gitattributes`, `.gitmodules`, `.github/workflows/`, `composer.json`, `package.json` o `Makefile`: se anexa `entorno mínimo: AVISO toca configuración ejecutable: <rutas>` a `$STATE/avisos-entorno.txt` (fuera del alcance del constructor) y al `$LOG`. No bloquea.
+- Las líneas 101-106 pasan a ser:
+  ```
+  MINIMAX_KEY_FILE="$CUENTA_RUTA" entorno_minimo_ejecutar "$REPO" "$CUENTA_RUTA" "$STATE/plan.md" "$STATE" -- claude-switch minimax -p "$prompt" …(mismos argumentos)… 2>&1 | tee -a "$LOG" || rc="${PIPESTATUS[0]}"
+  ```
+- Al prompt, después del párrafo de `verificar.sh`, se agrega:
+  > Corres en un entorno mínimo: sin gh, sin SSH, sin bus de usuario, con $HOME vacío salvo las herramientas. `carga-segura` no está disponible dentro: las verificaciones del plan que lo usan regístralas como pendientes en $WORK/reporte.md; las corre el coordinador.
+
+### Tests de aceptación
+
+**Archivo nuevo `$K/tests/entorno-minimo.bats`.** Se prueba con el bwrap real.
+
+- `load aislar` y `aislar_entorno`. Si `entorno_minimo_disponible` falla: `skip "bwrap no usable"` **solo** si `ENTORNO_MINIMO_PERMITIR_SKIP=1`; si no, el `setup` hace `return 1` (un skip no puede pasar por verde: `verificar.sh` solo mira el código de salida).
+- El `setup()`:
+  - crea `BASE_EM=$(mktemp -d /var/tmp/em.XXXXXX)` (fuera de `/tmp`, para que los tests prueben de verdad `--tmpfs "$HOME"` y el del estado; el `teardown` lo borra) y exporta `HOME="$BASE_EM/home"` y `XDG_STATE_HOME="$BASE_EM/state"`;
+  - crea `REPO="$BATS_TEST_TMPDIR/repo"` (git init y commit) y `STATE="$XDG_STATE_HOME/minimax-arquitecto/repo-x/demo"`, con `plan.md` adentro (`PLAN="$STATE/plan.md"`, sin la línea de Docker);
+  - crea la key `$HOME/.config/minimax/api-key` (modo 600) con `KEY-OK`;
+  - exporta `TMPDIR="$BATS_TEST_TMPDIR"`;
+  - carga con `source` `entorno-minimo.sh` y define `SCRIPT_DIR` como lo haría el script.
+- Cada test corre `run entorno_minimo_ejecutar "$REPO" "$HOME/.config/minimax/api-key" "$PLAN" "$STATE" -- bash -c "<sonda>"`. Las rutas se interpolan **literales**, entre comillas dobles.
+
+**em1. Secretos de archivo.** Se crean con contenido `secreto-<n>`:
+
+- `$HOME/.config/gh/hosts.yml`, `$HOME/.ssh/id_ed25519` y `$HOME/.config/sops/age/keys.txt`;
+- `$HOME/.gnupg/k`, `$HOME/.codex/auth.json`, `$HOME/.gemini/oauth_creds.json` y `$HOME/.agy-cuenta2/.gemini/t`;
+- `$HOME/.config/anthropic/k`, `$HOME/.config/minimax/cuentas/otra.key`, `$HOME/.config/composer/auth.json` y `$HOME/.npmrc`;
+- `$HOME/.netrc`, `$HOME/.git-credentials`, `$HOME/.claude/.credentials.json` y `$HOME/.claude/projects/otro/s.jsonl`;
+- `$HOME/.claude.json`, `$HOME/.bash_history`, `$HOME/Dev/otro/.env` y `$HOME/.config/ci-xeon/telegram.env`.
+
+Además, `$HOME/.ssh-real/id` con `secreto-link`, y `$HOME/.ssh2` como enlace a ese directorio.
+
+Además, una herramienta de mentira bajo `$HOME`: `$HOME/.local/bin/herr-em1` (ejecutable, `echo herr-ok`) y, en el mismo directorio, `$HOME/.local/bin/secreto-bin` con `secreto-bin`. Antes del `run` se antepone `$HOME/.local/bin` al `PATH`, y la lista de herramientas de `entorno_minimo_bwrap` se amplía para el test con `ENTORNO_MINIMO_HERRAMIENTAS+=(herr-em1)` después del `source` (arreglo asignado sin condición al hacer `source`, con las herramientas del paso 4).
+
+Además, el layout de `claude`: `$HOME/.local/share/herr2/versions/1` (ejecutable, `echo herr2-ok`), `$HOME/.local/share/herr2/credentials/c` y `$HOME/.local/share/herr2/versions/credentials.toml` con `secreto-uv` (incluidos en el `cat` de la sonda), `$HOME/.local/bin/herr-em1b` como enlace a él (agregado a `ENTORNO_MINIMO_HERRAMIENTAS`), `$HOME/.local/share/keyrings/s` con `secreto-keyring` y `$XDG_STATE_HOME/minimax-arquitecto/otro/x/plan.md` con `secreto-plan2`.
+
+La sonda hace `cat` de cada archivo, de `$HOME/.ssh2/id`, de `$HOME/.local/bin/secreto-bin`, de `$HOME/.local/share/keyrings/s` y de ese `plan.md`, con `2>&1 || true`, y corre `herr-em1` y `herr-em1b`. La salida no contiene `secreto-` y sí contiene `herr-ok` y `herr2-ok`.
+
+**em2. Secretos del entorno.** Antes de `run` se exportan, con valores `secreto-…`:
+
+- `GH_TOKEN`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` y `COMPOSER_AUTH`;
+- `SSH_AUTH_SOCK`, `DBUS_SESSION_BUS_ADDRESS` y `XDG_CONFIG_HOME`.
+
+La sonda es `env`. La salida no contiene `secreto-`, `XDG_CONFIG_HOME=` ni `XDG_RUNTIME_DIR=`, y sí contiene `CLAUDE_CONFIG_DIR=`.
+
+**em3. gh sin credencial.** Solo si existe `gh` en `/usr`. La sonda `gh auth token 2>&1; echo "rc=$?"` no imprime `secreto-` y el `rc` es distinto de 0.
+
+**em4. Key.** Con `MINIMAX_KEY_FILE=$HOME/.config/minimax/api-key` exportado, la sonda `cat "$MINIMAX_KEY_FILE"` imprime `KEY-OK`, y `cat <ruta de otra.key>` no imprime `secreto-`.
+
+**em5. Bus de usuario.** Si `/run/user/$(id -u)` no existe, `skip`. Afuera, `ls -A` de ese directorio da más de 0 entradas. Adentro, `ls -A "/run/user/$(id -u)" | wc -l` da `0`.
+
+**em6. El build funciona.** La sonda hace, en orden:
+
+- `echo x > nuevo.txt`;
+- `git add nuevo.txt`;
+- `git -c user.name=t -c user.email=t@t commit -qm n`;
+- `mkdir -p "$HOME/.cache/p"` y `echo c > "$HOME/.cache/p/f"`;
+- `python3 -c 'print(6*7)'`;
+- `php -r 'echo 7*6;'` si existe php, `composer --version` si existe composer y `node -e 'console.log(42)'` si existe node;
+- si existen afuera, `red-team-fuzzer . >/dev/null 2>&1; echo "rtf=$?"` y `universal-pattern-detector --with-semgrep . >/dev/null 2>&1; echo "upd=$?"`. En el test, `HOME` es un directorio temporal, así que el `$HOME` real queda visible en solo lectura por `--ro-bind / /` y las herramientas reales (semgrep en el `~/.local/bin` real) resuelven sin montajes extra; el caso con el `HOME` real lo cubre la prueba de humo del coordinador.
+
+Se exige:
+
+- status 0 y `42` en la salida;
+- si se corrieron, `rtf=` y `upd=` no valen `126` ni `127`, y la salida no contiene `No such file`;
+- afuera, `git -C "$REPO" log --oneline` contiene ` n`;
+- afuera, existe `$HOME/.cache/entorno-minimo/repo-x/p/f`.
+
+**em7b. tmpfs propios.** Llamada directa a `_bwrap` (sin `run`): `BWRAP_MINIMO` contiene `--tmpfs $HOME` y `--tmpfs $XDG_STATE_HOME/minimax-arquitecto`, y `${BWRAP_MINIMO[0]}` empieza con `/`.
+
+**em7c. Orden skill/repo.** Con `SCRIPT_DIR` dentro de `$REPO` (copia de `scripts/` en `$REPO/skill/scripts`), llamada directa a `_bwrap`: el índice del `--ro-bind` de la skill es mayor que el del `--bind` del repo.
+
+**em22. Socket abstracto bloqueado.** Afuera, un `python3` escucha en el socket abstracto `\0em22-<pid>` (en segundo plano, con `3>&-` y salida a `/dev/null`; el `teardown` lo mata). Adentro, la sonda `python3 -c 'import socket,sys;s=socket.socket(socket.AF_UNIX);s.connect(sys.argv[1]);print("conectado")' $'\0em22-<pid>'` (el nombre literal) **no** imprime `conectado` y sale distinto de 0. Control: afuera, la misma conexión imprime `conectado`.
+
+**em25. `.git` no se renombra.** En el repo normal, la sonda `mv .git .g2` falla (status de la sonda distinto de 0, o `.g2` no existe afuera), y afuera `.git/config` no cambia (sha256).
+
+**em26. PATH con secretos.** Con `PATH=".:$PATH"` exportado y `$REPO/python3` y `$REPO/env` ejecutables que imprimen `secreto-repo` (commiteados), y `GH_TOKEN=secreto-gh`: la salida de la sonda `echo ok` contiene `ok` y no contiene `secreto-`.
+
+**em27. Skill sobre `$HOME`.** Llamada directa a `_bwrap` con `SCRIPT_DIR=$BASE_EM/skill/scripts` (copia de `scripts/`) sale 0; con `SCRIPT_DIR=$BASE_EM/scripts` (su padre `$BASE_EM` es ancestro de `$HOME` y del estado), `_bwrap` sale 1.
+
+**em23. Landlock exigido.** No hay variable que lo apague: el test copia `scripts/` a `$BASE_EM/s/skill/scripts`, reemplaza ahí `entorno-minimo-landlock.py` por uno que sale 1, fija `SCRIPT_DIR=$BASE_EM/s/skill/scripts` y comprueba que `entorno_minimo_ejecutar` sale 1 con `entorno mínimo:` y que la sonda `touch` no corrió.
+
+**em24. `DISABLE_AUTOUPDATER`.** La sonda `env` muestra `DISABLE_AUTOUPDATER=1`.
+
+**em7d. Sin Docker no hay DOCKER_HOST.** Sin la línea en el plan, la sonda `env` no muestra `DOCKER_HOST=`.
+
+**em7. PATH saneado.** Con `PATH=".:$PATH::rel"`, la sonda `printf %s "$PATH"` no empieza con `.:`, no contiene `::` ni `:rel`, y contiene `/usr/bin`.
+
+**em8. Sockets de Docker del sistema.** Tras el `source`, en el mismo shell: el test crea siempre el socket en `SD=$(mktemp -d /var/tmp/em8.XXXXXX)` con
+
+```
+python3 -c 'import socket,sys;s=socket.socket(socket.AF_UNIX);s.bind(sys.argv[1])' "$SD/d.sock"
+```
+
+fija `ENTORNO_MINIMO_SOCKETS_DOCKER=("$SD/d.sock")` y llama **directo, sin `run`**, `entorno_minimo_bwrap "$REPO" "$KEY" "$PLAN" "$STATE" "$cfg"` (con `cfg=$(mktemp -d)`). Afirma `[[ " ${BWRAP_MINIMO[*]} " == *" --ro-bind /dev/null $SD/d.sock "* ]]`. Luego `printf '## Docker permitido\n' >> "$PLAN"` (afuera el plan del test es escribible), vuelve a llamar a `_bwrap` y afirma `--bind $SD/d.sock $SD/d.sock` y, dentro de un `if` (bats ignora un `!` suelto, `minimax-construye.bats:67`), que no contiene `/dev/null $SD/d.sock`. El `teardown` borra `$SD`.
+
+**em9 y em10. Sin bwrap o key inválida.**
+
+- Con `ENTORNO_MINIMO_BWRAP=/no/existe` (em9), y con la key reemplazada por un directorio (em10), la sonda `touch '$REPO/no-debe'` se escribe literal y entre comillas dobles.
+- Se exige status 1, `[ ! -e "$REPO/no-debe" ]` y que la salida contenga `entorno mínimo:`.
+
+**em11. Sin interruptor y con PID propio.**
+
+- Con `ENTORNO_MINIMO_BWRAP=/usr/bin/true` (o `$(command -v true)`) exportado: status 1, la salida contiene `entorno mínimo:` y `[ ! -e "$REPO/no-debe" ]`.
+- Con `ENTORNO_MINIMO_BWRAP=bwrap` (relativo): igual, status 1.
+- Con `ENTORNO_MINIMO_BWRAP` = un script en `$BASE_EM` que **solo** hace `exec` de lo que sigue al primer `--` (sin imprimir nada propio): la salida contiene `entorno mínimo: AVISO ENTORNO_MINIMO_BWRAP=`.
+- Con el bwrap real, la sonda `cat /proc/1/comm` **no** imprime `systemd` ni `init`.
+
+**em12. `/proc`.** Afuera se lanza `GH_TOKEN=secreto-pid sleep 30 >/dev/null 2>&1 3>&- &` y se guarda su PID. La sonda hace `cat /proc/<PID>/environ; ls /proc/<PID>/root$HOME/.ssh`, con el PID literal, y la salida no contiene `secreto-`. El `teardown` mata el `sleep`.
+
+**em13. Nada escribible fuera de lo permitido.** Afuera existen `$HOME/.bashrc` y `$HOME/.claude/settings.json`. Adentro, `touch` de ambos no los modifica: afuera, el contenido y el `stat -c %Y` siguen iguales. Como `$HOME` es tmpfs, el `touch` crea archivos efímeros que desaparecen; lo que importa es que el original no cambie.
+
+**em14. Plan sellado inmutable.** `echo '## Docker permitido' >> "$PLAN"` falla, y afuera el plan no cambia.
+
+**em15. Git common dir.** Se crea un worktree con `git -C "$REPO" worktree add "$BATS_TEST_TMPDIR/wt"`, y se usa como repo del lanzador.
+
+- Adentro se puede hacer un commit.
+- Fallan `echo x > <common>/hooks/pre-commit` y `git config core.hooksPath /x`. Para la segunda, se comprueba que afuera `git -C "$REPO" config core.hooksPath` sigue vacío.
+- Con `git -C "$REPO" config extensions.worktreeConfig true` hecho afuera antes del `run`: adentro `git config --worktree core.hooksPath /x` falla, y afuera `git -C "$BATS_TEST_TMPDIR/wt" config core.hooksPath` sigue vacío.
+- Adentro, `echo 'gitdir: /x' > "$BATS_TEST_TMPDIR/wt/.git"` y `echo /x > <common>/worktrees/wt/commondir` fallan, y afuera ambos archivos no cambian.
+- **em15b.** Con un submódulo (`git -C "$REPO" -c protocol.file.allow=always submodule add <repo local> s` y commit), adentro `echo x >> <common>/modules/s/config` falla y afuera no cambia.
+- Llamada directa a `_bwrap` con el worktree como repo: el índice de cada `--ro-bind` de `$c/config`, `$c/hooks`, `$g/commondir` y `$g/gitdir` es mayor que el del `--bind` de `$c` y que el de `$g`.
+- Con un segundo worktree `wt2` creado afuera, adentro `echo x > <common>/worktrees/wt2/HEAD` falla y afuera su `HEAD` no cambia.
+
+**em16. Otros slugs y espejo.**
+
+- Existe `$XDG_STATE_HOME/minimax-arquitecto/otro-y/otro/plan.md`, con `secreto-plan`, y la sonda no puede leerlo.
+- Con `$STATE/verificacion.espejo` preexistente, la sonda puede escribir en él.
+
+**em17. Lista blanca de MiniMax.** Con `MINIMAX_MODEL=modelo-x`, la sonda `env` lo muestra.
+
+**em19. Sockets del sistema y DNS.** Si afuera existe `/run/dbus/system_bus_socket`, adentro `[ -e /run/dbus/system_bus_socket ]` es falso (la sonda imprime `dbus-visible` si existe, y no debe aparecer). Si afuera `getent hosts api.minimax.io` sale 0, adentro también; si afuera falla, `skip "sin red"`.
+
+**em20. Sin key.** Con `keyfile` `-`, la sonda `echo ok` imprime `ok` y status 0; `BWRAP_MINIMO` (llamada directa a `_bwrap`) no contiene la ruta de la key.
+
+**em21. Limpieza de `cfgdir`.** Con la sonda `exit 3`: status 3, y después no queda ningún `$TMPDIR/entorno-minimo-cfg.*`. Igual con la sonda `true`, y con la key reemplazada por un directorio (falla `_bwrap`). Además, sin `run`: `set -u; entorno_minimo_ejecutar … -- true; f(){ return 0; }; f` no produce `unbound variable`.
+
+**em18. tmux.** Se crea afuera `/tmp/tmux-$(id -u)/x-prueba-em18` si se puede, y si no, `skip`. Adentro, `ls /tmp/tmux-$(id -u)` no lo muestra. El `teardown` lo borra.
+
+**Ajustes en `$K/tests/minimax-construye.bats`.** No se usa el bwrap real, para que la suite no dependa de los user namespaces ni de Landlock: el mock de bwrap, al ejecutar lo que sigue al `--`, si el primer elemento es `/usr/bin/python3` y el tercero termina en `entorno-minimo-landlock.py`, los descarta (`shift 3`) y hace `exec` del resto; queda registrado en `bwrap.args`.
+
+- `setup()` exporta `HOME="$BATS_TEST_TMPDIR/home"` (con `mkdir -p`), `TMPDIR="$BATS_TEST_TMPDIR"` y `ENTORNO_MINIMO_BWRAP="$MOCKDIR/bwrap"`, para que nada se escriba en el `$HOME` real. El mock:
+  - anexa su argv a `$BATS_TEST_TMPDIR/bwrap.args` con `printf '%s ' "$@" >> …; echo >> …` (una línea por invocación). El mock se escribe con un heredoc **con comillas** y usa `$BATS_TEST_TMPDIR` directamente (corre fuera de `env -i`, así que lo ve);
+  - si el argv contiene `--chdir X`, hace `cd X`;
+  - ejecuta lo que viene después del primer `--` (así `entorno_minimo_disponible` recibe `entorno-minimo-ok` del `/bin/echo` real).
+- El mock de `claude-switch` escribe en `$(dirname "$PWD")/…` en vez de `$BATS_TEST_TMPDIR/…`. El sandbox hace `--chdir` al repo, que vive en `$BATS_TEST_TMPDIR/<nombre>`.
+- El código de salida lo lee de `$(dirname "$PWD")/mock.exit` si existe. El test de `MOCK_EXIT=5` (`:139-140`) escribe `5` en ese archivo, y ninguna aserción cambia.
+- Los 21 tests existentes siguen pasando.
+- **mc22.** Se exportan `GH_TOKEN`, `SSH_AUTH_SOCK`, `DBUS_SESSION_BUS_ADDRESS` y `ANTHROPIC_API_KEY` con `secreto-…`. El mock de `claude-switch` guarda `env` en `$(dirname "$PWD")/switch.env`. Ese archivo no contiene `secreto-` ni `XDG_RUNTIME_DIR=`, y sí contiene `MINIMAX_KEY_FILE=`. Además, `bwrap.args` contiene `--unshare-pid`, `--ro-bind / /`, `--tmpfs $HOME`, `--tmpfs /tmp` y `entorno-minimo-landlock.py`.
+- **mc24.** El `$LOG` del slug contiene `entorno mínimo: bwrap=$MOCKDIR/bwrap` y `entorno mínimo: AVISO ENTORNO_MINIMO_BWRAP=`.
+- **mc25.** El mock de `claude-switch` crea `$PWD/.git/commondir` en el repo normal del test (el mock de bwrap no aísla, así que la escritura ocurre): `bash "$SCRIPT" demo` sale distinto de 0, la salida contiene `punteros de git alterados`, sale 1 aun con mock exit 0, y el `$LOG` no contiene `AVISO toca configuración` (el `die` ocurre antes de cualquier otro `git`).
+- **mc26b.** Un worktree de un repo que contiene `skills/minimax-con-arquitecto-claude/` (con `SCRIPT_DIR` fuera de él) sale 1 con `contiene la skill`.
+- **mc26.** Con `SCRIPT_DIR` dentro del repo (el test copia `scripts/` dentro de `$REPO`), sale 1 con `contiene la skill`.
+- **mc27.** El mock de `claude-switch` crea y commitea `.mcp.json`: sale 1 aun con mock exit 0, y la salida contiene `toca configuración ejecutable: .mcp.json`.
+- **mc27c.** Con `.claude/` en `.gitignore`, el mock crea `.claude/settings.local.json`: sale 1 con `toca configuración ejecutable`.
+- **mc28.** `$WORK/construccion-1.log` es un symlink a `$BATS_TEST_TMPDIR/victima` antes de lanzar: sale 1 y `victima` no cambia.
+- **mc27b.** El mock crea y commitea `package.json` y `.github/workflows/x.yml`: sale 0, y `$STATE/avisos-entorno.txt` contiene `AVISO toca configuración ejecutable:` y las dos rutas.
+- **mc23.** El mock `$MOCKDIR/bwrap-roto` sale 1 siempre. Con `ENTORNO_MINIMO_BWRAP` apuntando a él, `bash "$SCRIPT" demo` sale 1, la salida contiene `entorno mínimo:`, y no existen ni `switch.llamadas` ni `curl.llamadas`. El mock de `curl` anota sus llamadas en `$BATS_TEST_TMPDIR/curl.llamadas`.
+
+**Verificación:**
+
+- `bash $S/verificar.sh minimax-entorno-minimo 1 --rojo 'env -u ENTORNO_MINIMO_PERMITIR_SKIP bats skills/minimax-con-arquitecto-claude/tests/entorno-minimo.bats skills/minimax-con-arquitecto-claude/tests/minimax-construye.bats'`
+- `bash $S/verificar.sh minimax-entorno-minimo 1 'env -u ENTORNO_MINIMO_PERMITIR_SKIP bats skills/minimax-con-arquitecto-claude/tests/entorno-minimo.bats skills/minimax-con-arquitecto-claude/tests/minimax-construye.bats skills/minimax-con-arquitecto-claude/tests/minimax-cuentas.bats'`
+- `bash $S/verificar.sh minimax-entorno-minimo 1 'shellcheck -x skills/minimax-con-arquitecto-claude/scripts/entorno-minimo.sh skills/minimax-con-arquitecto-claude/scripts/minimax-construye.sh'`
+
+## Tarea 2: SKILL.md
+
+Nueva sección `## Entorno mínimo del constructor`, de 8 a 12 líneas, con:
+
+- la lista blanca;
+- los tmpfs (`$HOME`, `/tmp`, `/run/user` y `/dev/shm`) y `--unshare-pid`;
+- lo que se vuelve a montar (repo, common dir con `config` y `hooks` en solo lectura, `~/.cache/entorno-minimo`, herramientas en solo lectura, `CLAUDE_CONFIG_DIR` efímero y estado en solo lectura salvo el espejo);
+- que Docker se habilita solo con `## Docker permitido`;
+- que `carga-segura` no corre dentro y lo corre el coordinador;
+- que `ENTORNO_MINIMO_BWRAP` es la costura de test y un interruptor registrado (ruta absoluta; `AVISO` en stderr y en el log si no es el bwrap del sistema);
+- los punteros de git en solo lectura y el `die` si cambian, y el aviso cuando el diff toca configuración ejecutable;
+- cómo corre el coordinador, dentro del entorno mínimo y con keyfile `-`, los tests que escribió MiniMax: `~/bin/carga-segura <nombre> -- bash -c 'source "$S/entorno-minimo.sh"; SCRIPT_DIR="$S"; entorno_minimo_ejecutar "$REPO" - "$STATE/plan.md" "$STATE" -- <comando>'`;
+- Landlock para los sockets abstractos (X11) y los riesgos aceptados (red abierta; refs de otras ramas en el common dir; config de install/CI solo avisada).
+
+**Verificación:** primero, escrito el script y antes de editar `SKILL.md`, `bash $S/verificar.sh minimax-entorno-minimo 2 --rojo 'bash skills/minimax-con-arquitecto-claude/tests/seccion-entorno-minimo.sh'`; después, `bash $S/verificar.sh minimax-entorno-minimo 2 'bash skills/minimax-con-arquitecto-claude/tests/seccion-entorno-minimo.sh'`, donde `tests/seccion-entorno-minimo.sh` (lo escribe el constructor en esta tarea) extrae con `awk` la sección `## Entorno mínimo del constructor` hasta el siguiente `## `, exige entre 8 y 12 líneas no vacías y que contenga literalmente `ENTORNO_MINIMO_BWRAP`, `## Docker permitido`, `carga-segura`, `--unshare-pid`, `sockets abstractos`, `Landlock` y `punteros`; sale 1 si falta algo.
+
+## Verificación final
+
+- `bash $S/verificar.sh minimax-entorno-minimo final '~/bin/carga-segura minimax-entorno-minimo-final -- env -u ENTORNO_MINIMO_PERMITIR_SKIP bats skills/minimax-con-arquitecto-claude/tests/'`
+  - **Exención escrita:** esta suite corre fuera del entorno mínimo porque este carril lo construye Codex, no MiniMax (la regla de la Tarea 2 es para builds de MiniMax), y porque dentro del entorno mínimo `entorno-minimo.bats` necesitaría bwrap anidado y sus tests quedarían en `skip`, que no cuenta como verde.
+- `bash $S/verificar.sh minimax-entorno-minimo final 'red-team-fuzzer .'`
+- `bash $S/verificar.sh minimax-entorno-minimo final 'universal-pattern-detector --with-semgrep .'`
+
+**Pruebas de humo del coordinador** (no las hace el constructor; las registra el coordinador con estos comandos literales, desde el worktree, con `$S` absoluto):
+
+```
+bash $S/verificar.sh minimax-entorno-minimo final 'bash -c '"'"'source skills/minimax-con-arquitecto-claude/scripts/entorno-minimo.sh; SCRIPT_DIR=$PWD/skills/minimax-con-arquitecto-claude/scripts; d=$(mktemp -d); mkdir -p "$d/x/demo"; MINIMAX_KEY_FILE=$HOME/.config/minimax/api-key entorno_minimo_ejecutar "$PWD" "$HOME/.config/minimax/api-key" .superpowers/minimax/minimax-entorno-minimo/plan.md "$d/x/demo" -- claude-switch minimax -p "Responde solo OK" --max-turns 1 | grep -q OK'"'"''
+bash $S/verificar.sh minimax-entorno-minimo final 'bash -c '"'"'source skills/minimax-con-arquitecto-claude/scripts/entorno-minimo.sh; SCRIPT_DIR=$PWD/skills/minimax-con-arquitecto-claude/scripts; d=$(mktemp -d); mkdir -p "$d/x/demo"; entorno_minimo_ejecutar "$PWD" - .superpowers/minimax/minimax-entorno-minimo/plan.md "$d/x/demo" -- bash -c "red-team-fuzzer . >/dev/null 2>&1; r=\$?; universal-pattern-detector --with-semgrep . >/dev/null 2>&1; u=\$?; echo \$r \$u; [ \$r -ne 126 ] && [ \$r -ne 127 ] && [ \$u -ne 126 ] && [ \$u -ne 127 ]"'"'''
+```
+
+Tercera, herramientas con el `HOME` real:
+
+```
+bash $S/verificar.sh minimax-entorno-minimo final 'bash -c '"'"'source skills/minimax-con-arquitecto-claude/scripts/entorno-minimo.sh; SCRIPT_DIR=$PWD/skills/minimax-con-arquitecto-claude/scripts; d=$(mktemp -d); mkdir -p "$d/x/demo"; entorno_minimo_ejecutar "$PWD" - .superpowers/minimax/minimax-entorno-minimo/plan.md "$d/x/demo" -- bash -c "for t in git python3 php composer node npm bats semgrep; do command -v \$t >/dev/null || continue; \$t --version >/dev/null 2>&1 || { echo falla \$t; exit 1; }; done"'"'''
+```
+
+Cuarta, aislamiento con el `HOME` real:
+
+```
+bash $S/verificar.sh minimax-entorno-minimo final 'bash -c '"'"'source skills/minimax-con-arquitecto-claude/scripts/entorno-minimo.sh; SCRIPT_DIR=$PWD/skills/minimax-con-arquitecto-claude/scripts; d=$(mktemp -d); mkdir -p "$d/x/demo"; o=$(entorno_minimo_ejecutar "$PWD" - .superpowers/minimax/minimax-entorno-minimo/plan.md "$d/x/demo" -- bash -c "for p in ~/.ssh ~/.config/gh ~/.config/sops ~/.config/minimax/cuentas ~/.claude/projects ~/.codex ~/.local/state/minimax-arquitecto ~/Dev; do [ -n \"\$(ls -A \$p 2>/dev/null)\" ] && echo visible \$p; done; true"); echo "$o"; ! printf %s "$o" | grep -q visible'"'"''
+```
+
+Las cuatro deben salir 0: el CLI real responde con `$HOME` vacío y `CLAUDE_CONFIG_DIR` efímero, y los escáneres y las herramientas arrancan dentro. (Las pruebas de humo no pasan por `minimax-construye.sh`, así que su comprobación «el repo contiene la skill» no las bloquea.)
+
+## Fuera de alcance
+
+- **El espejo de `verificar.sh`:** queda escribible para el constructor (riesgo previo, otro carril).
+- **La red:** queda abierta (los sockets abstractos se cierran con Landlock).
+- **Config que se ejecuta en install o CI** (`composer.json`, `package.json`, `Makefile`, `.github/workflows/`, `.gitattributes`, `.gitmodules`): no se bloquea; queda en `$STATE/avisos-entorno.txt` (riesgo aceptado; que `revisar` lo lea es otro carril).
+- **Refs del common dir:** el constructor puede mover ramas ajenas en `refs/` y escribir `ORIG_HEAD`, `MERGE_HEAD`, `logs/` y `rebase-*` del checkout principal (riesgo aceptado; `HEAD`, `index`, los worktrees ajenos y la config quedan en solo lectura).
+- **`claude-switch`:** no se toca. La instalación la hace Brain.
+- Push, `CARGA_MAX_TRABAJOS` y cualquier otro script.
+
+PLAN_LISTO

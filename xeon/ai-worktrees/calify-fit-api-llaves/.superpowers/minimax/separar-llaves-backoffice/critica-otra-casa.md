@@ -1,0 +1,14 @@
+revisor=agy cuenta 1 (directo, bwrap solo lectura) casa=Google/Gemini
+fecha: 2026-12-07T00:29:01-03:00 contexto: git archive HEAD 6ea5f7e + .superpowers/minimax/separar-llaves-backoffice/plan.md
+---
+Verificación de la tercera ronda sobre [.superpowers/minimax/separar-llaves-backoffice/plan.md](file:///home/cesar/.cache/agy1.m3VU34/.superpowers/minimax/separar-llaves-backoffice/plan.md) contrastada contra el repositorio base (`6ea5f7e`):
+
+1. **Correcciones de la segunda ronda verificadas sin objeciones:**
+   - La guarda de [plan.md:309](file:///home/cesar/.cache/agy1.m3VU34/.superpowers/minimax/separar-llaves-backoffice/plan.md#L309) usa `/(?:Crypt::|EncryptedSeguro|(?<!->|::)\b(?:encrypt|decrypt)\()/` (literal: `/Crypt::|EncryptedSeguro|(?<!->|::)\b(?:encrypt|decrypt)\(/`). El lookbehind `(?<!->|::)` tiene largo fijo (2 bytes en ambas ramas, válido en PCRE/PHP) y no atrapa las llamadas de método `$vigente->encrypt(...)`, `$vigente->decrypt(...)` ni `$conAnteriores->decrypt(...)` que requiere `RecifrarDatos`, ni `Model::encryptUsing(...)` en `LlaveDeDatos`. No quedan contradicciones entre la guarda y el código que el plan pide escribir en `app/`.
+   - Los títulos de las pruebas de huellas en [plan.md:212](file:///home/cesar/.cache/agy1.m3VU34/.superpowers/minimax/separar-llaves-backoffice/plan.md#L212) y [plan.md:253](file:///home/cesar/.cache/agy1.m3VU34/.superpowers/minimax/separar-llaves-backoffice/plan.md#L253) corresponden exactamente a sus aserciones.
+2. **Contraste con el código base sin objeciones `[FONDO]` ni `[FORMA]`:**
+   - Todas las referencias `archivo:línea` coinciden con el código actual (modelos de salud, [RegistrarAcceso.php](file:///home/cesar/.cache/agy1.m3VU34/app/Listeners/RegistrarAcceso.php), [AppServiceProvider.php](file:///home/cesar/.cache/agy1.m3VU34/app/Providers/AppServiceProvider.php), [AccountController.php](file:///home/cesar/.cache/agy1.m3VU34/app/Http/Controllers/Api/V1/AccountController.php), [ArranqueDeProduccion.php](file:///home/cesar/.cache/agy1.m3VU34/app/Support/Seguridad/ArranqueDeProduccion.php), [SecretosDeArchivo.php](file:///home/cesar/.cache/agy1.m3VU34/app/Support/Despliegue/SecretosDeArchivo.php), [ContextoDelTitular.php](file:///home/cesar/.cache/agy1.m3VU34/app/Support/Calify/Rls/ContextoDelTitular.php), [config/session.php](file:///home/cesar/.cache/agy1.m3VU34/config/session.php), [docker-compose.endurecido.yml](file:///home/cesar/.cache/agy1.m3VU34/docker-compose.endurecido.yml), [DespliegueEndurecidoTest.php](file:///home/cesar/.cache/agy1.m3VU34/tests/Feature/DespliegueEndurecidoTest.php) y [CHANGELOG.md](file:///home/cesar/.cache/agy1.m3VU34/CHANGELOG.md)).
+   - Las pruebas de aceptación, comandos de rojo/verificación, manejo de RLS y resguardos de datos personales (Ley 21.719) están completos y sin contradicciones internas.
+
+CRITICA: OK
+--- rc=0

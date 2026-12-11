@@ -1,0 +1,3 @@
+# Revisión 1 — compuertas mecánicas
+1. Verificación en rojo (tarea final, exit 2): universal-pattern-detector --with-semgrep generador/Graduar/Compuerta/CorridaDeCompuerta.php generador/Graduar/Compuerta/Ejecutor.php generador/Graduar/Compuerta/EjecutorDeProcesos.php generador/Graduar/Compuerta/PasoCompuerta.php generador/Graduar/Compuerta/RechazoDeCompuerta.php generador/Graduar/Compuerta/ReporteDePlaywright.php generador/Graduar/Compuerta/ResultadoDeEjecucion.php generador/Graduar/Compuerta/UrlLocal.php generador/Graduar/EscrituraSegura.php generador/Graduar/OrigenMvp.php 
+VEREDICTO: CAMBIOS

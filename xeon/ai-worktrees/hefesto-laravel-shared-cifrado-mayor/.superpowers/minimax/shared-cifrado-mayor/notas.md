@@ -1,0 +1,3 @@
+4-dic: el verde de T1 cayó por un error de Codex (use IlluminateContracts\... sin barra en CifradoIlegibleException.php:5). Se relanza Codex con un paso de corrección (t1-fix) y se repite el verde.
+4-dic 07:55: el verde de T4 cayó porque Codex agotó su cuota ("try again at 10:48 AM") antes de escribir src/Privacidad/TextoPlanoEnColumnaCifrada.php y el cambio de CifradoCast. No es defecto del plan. Se retoma con DESDE=t4src cuando Codex vuelva; no se usa sonnet para no quitarle independencia a Opus.
+- 4-dic ~10:58: final pint falló por formato de tests/Casts/EncryptedSeguroTest.php (código del plan copiado tal cual). Se corrigió con vendor/bin/pint sobre ese archivo (solo formato) y se retomó con DESDE=final; bloqueo renombrado.

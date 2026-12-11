@@ -1,0 +1,14 @@
+Revisé el diff incremental, los cuatro ítems de la revisión 3 y la evidencia nueva de verificacion.txt. No hay cambios de código desde 7bba481: el diff incremental está vacío y el árbol versionado sigue limpio, así que esta ronda se reduce a comprobar que las evidencias pedidas existan y coincidan con el diff.
+
+**Ítems de la revisión 3, todos corregidos**
+
+- **Ítem 1 (Tarea 4.4 sobre el HEAD final).** Las líneas 4417 a 4452 de verificacion.txt registran, con HEAD en 7bba481, la salida literal de `ss`, el `tsc --noEmit` con salida vacía y `npm run test:reglas` con sus cabeceras y códigos de salida. El `ss` muestra solo el 8181 ocupado, que es el emulador de desarrollo; el 8380 quedó libre y el emulador de pruebas arrancó con firebase.test.json sin cambiar de puerto.
+- **Ítem 2 (base de comparación del conteo de reglas).** Líneas 4453 a 4464: el `git diff --stat dfc12d3 HEAD` sobre las reglas, los tests de reglas, el helper y el lockfile sale vacío, y el conteo final coincide con el previo. Lo contrasté con el stat del merge, que no toca ninguno de esos archivos.
+- **Ítem 3 (stat completo contra origin/develop).** Líneas 4465 a 4632: el listado completo tiene 151 archivos e incluye todos los de `app/`. El único archivo que coincide con el patrón de configuración del emulador es firebase.test.json, que ya existía en la rama antes del merge y no aparece en ningún commit de este trabajo. No hay `dist/` ni `.astro/`.
+- **Ítem 4 (frase falsa en reporte.md).** La sección E4 ahora dice que `HEAD^1` y `HEAD~1` son el mismo commit, que el comando del plan sale vacío por construcción y que la verificación válida es la del merge contra sus dos padres. Esa salida está registrada en verificacion.txt.
+
+**Resto de criterios de aceptación.** La suite unitaria completa corrió con el árbol que luego se commiteó como 7bba481 sin otro cambio entre medio, con todos los archivos en verde. El build de producción sobre 7bba481 terminó en `Complete!` con las dos páginas servibles, y la limpieza dejó solo `.worktrees/` sin rastrear. El formulario fusionado es idéntico al de origin/develop, la guarda del JWT sigue siendo la primera sentencia de `enviarInscripcion`, y el merge conserva sus dos padres. No hay push, PR ni cambio de upstream. Nada de seguridad nuevo que revisar al no haber código nuevo.
+
+**Punto de proceso que queda para ti, César.** No es un defecto de código ni de evidencia, por eso no lo cuento como CAMBIOS. Después de la revisión 3, MiniMax volvió a intentar la confirmación por la cadena sancionada y salió sin cuota otra vez. No repitió el bypass y lo dejó documentado en la sección E5 de reporte.md como pendiente de tu autorización. No puedo saber desde aquí por qué cadena se lanzó esta ronda 4. Sigue siendo tu decisión si la ronda 3 de Claude vale como segunda opinión o si la confirmación debe repetirse cuando Gemini o Copilot tengan cuota. El estado formal sigue en provisional hasta que decidas.
+
+VEREDICTO: APROBADO

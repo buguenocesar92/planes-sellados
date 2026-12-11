@@ -1,0 +1,230 @@
+Zona sensible: credenciales y cuentas de Copilot (`bin/copilot-worker`, cadena del arnés). Construye sonnet (pedido de Brain, 6-dic). Revisa Opus.
+
+# copilot-cuota-por-cuenta: la cuota de Copilot va por cuenta y un 402 agota la cuenta hasta el mes siguiente
+
+`K=skills/minimax-con-arquitecto-claude`, `S=$HOME/.claude/skills/minimax-con-arquitecto-claude/scripts`, `W=bin/copilot-worker`. Base: b8d216e (main de config-claude).
+
+## Datos de cliente: no
+
+## Diagnóstico
+
+Brain pide (6-dic) que el enfriamiento y el estado de cuota de Copilot vayan **por cuenta**. Hoy la cuenta 1 (`buguenocesar92`) está en HTTP 402 por cuota mensual, y la cuenta 2 (`cbuguenom3lla`, con su propia configuración de gh en `~/.config/gh-student2`) responde. El código actual tiene tres problemas:
+
+1. **La clave de cuota no tiene cuenta.** `proveedores.sh:980` y `criticos.sh:338` usan `clave="copilot-<modelo>"`. Si una cuenta se agota, el enfriamiento cubre a todas.
+2. **La cuenta 2 no existe para el arnés ni para el worker.**
+   - `_copilot_cuenta` (`proveedores.sh:713-729`) devuelve una sola cuenta, `muni-graneros` o `buguenocesar92`.
+   - `$W:24-25` y `$W:76-78` solo aceptan esas dos cuentas.
+   - El token se pide con `gh auth token --user "$CUENTA"` (`$W:109`) sobre la configuración de gh por defecto, donde no está `cbuguenom3lla`.
+
+   `grep -rn 'cbuguenom3lla\|gh-student2' ~/.config-claude` no da nada.
+3. **Un 402 se trata como enfriamiento de 30 minutos.** Ante cualquier fallo de `gh copilot`, el worker sale 3 (`$W:160-166`). El arnés lo marca con `marcar_agotado` (`proveedores.sh:1005-1009`, `criticos.sh:383-388`), que vence en `ARQ_ENFRIAMIENTO_MIN`. La memoria del 4-dic registra que el 402 trae el texto «exceeded your monthly quota» y que se vio en la salida del CLI; **no se capturó** el `type` del evento JSON ni una línea literal. Por eso la detección se apoya en el stderr (donde el mock `402` de cw3 lo escribe) y en los eventos JSON que no son `assistant.*`, `tool.*` ni `user.*`. Si la CLI lo publicara solo como un evento `assistant.*`, no se detectaría como 402: el worker sale 3 (enfriamiento de 30 min, el comportamiento de hoy), que es el fallo seguro. La cuota no vuelve hasta el reinicio mensual, así que reintentar cada 30 minutos es inútil.
+
+4. **Un fallo de entidad cuenta como cuota** (pedido de dev-8e vía Brain, 6-dic).
+   - `_copilot_cuenta` (`proveedores.sh:713-729`) solo mira la ruta real. Un worktree bajo `~/ai-worktrees` queda «fuera de una entidad conocida» (rc 3) aunque su repo principal viva en `~/Dev/personal`. El worker sí lo resuelve por `git-common-dir` (`$W:55-69`).
+   - El worker sale 3 también cuando niega por entidad (`$W:72`, `:78`, `:81`, `:84`, `:91`), y el arnés trata cualquier rc 3 como cuota (`proveedores.sh:1005-1009`). Así, un problema de ruta deja enfriamiento de 30 min y oculta a Copilot.
+
+**Cuentas por entidad** (decisión de César del 4-dic: Copilot 1 y Copilot 2 trabajan; solo viaja código):
+
+- **Repo personal (incluye Hefesto, que vive bajo `~/Dev/personal`):** primero `buguenocesar92` y después `cbuguenom3lla`.
+- **Repo municipal:** solo `muni-graneros`. César autorizó la cuenta 2 también en muni, en el orden `muni-graneros` → `cbuguenom3lla` (relayado por Brain el 6-dic). Aun así, queda fuera de este slug y va con el router, porque exige levantar dos vetos de entidad (worker y crítico) con su propio test y su propia revisión. El veto municipal del crítico (`criticos.sh:313-327`) no cambia.
+
+**Copia divergente:** `~/Dev/scripts/copilot-worker` (con `tests/copilot-worker.bats`) es otra copia distinta del worker. La instalada en `/usr/local/bin/copilot-worker` es idéntica a `$W` de config-claude (comprobado con `diff -q` el 6-dic). Este slug cambia solo `$W`; la copia de `~/Dev/scripts` queda fuera de alcance.
+
+**Reinicio mensual:** la cuota premium de Copilot se reinicia el día 1 de cada mes. El arnés lo modela por mes UTC: una cuenta agotada el mes `AAAA-MM` (UTC) vuelve a estar disponible cuando cambia el mes UTC.
+
+## Patrones de diseño (Refactoring Guru)
+
+- ¿La solución amerita un patrón de diseño? **No**: el cambio itera una lista de cuentas dentro de la cadena (Chain of Responsibility) que ya existe y agrega un estado de cuota nuevo.
+
+## Tarea 1: el worker acepta la cuenta 2 y distingue el 402
+
+En `$W`, únicos cambios:
+
+- **La cuenta nueva:** después de la línea 25 (`CUENTA_PERSONAL="buguenocesar92"`) se agregan `CUENTA_PERSONAL2="cbuguenom3lla"` y `GH_CONFIG_PERSONAL2="/home/cesar/.config/gh-student2"`. La ruta es fija y no se puede sobreescribir, igual que `MUNI_REAL`.
+- **Validación de `COPILOT_CUENTA`** (líneas 76-85). El `case` acepta `"$CUENTA_MUNI"|"$CUENTA_PERSONAL"|"$CUENTA_PERSONAL2"`, y el mensaje de cuenta desconocida pasa a `(solo $CUENTA_MUNI, $CUENTA_PERSONAL o $CUENTA_PERSONAL2)`. La regla de entidad personal (líneas 83-85) se niega solo si la cuenta no es ni `$CUENTA_PERSONAL` ni `$CUENTA_PERSONAL2`. La regla municipal (líneas 80-82) no cambia: en muni, cualquier cuenta distinta de `muni-graneros` se niega.
+- **Token** (línea 109). Si `CUENTA` es `$CUENTA_PERSONAL2`, el token se pide con `GH_CONFIG_DIR="$GH_CONFIG_PERSONAL2" timeout 20 gh auth token --user "$CUENTA"`; si no, el comando actual queda igual. `GH_CONFIG_DIR` solo va en el entorno de esa llamada y nunca se exporta.
+- **402** (bloque `if (( rc != 0 ))`, líneas 160-167). Antes del `if [[ "$CUENTA" == "$CUENTA_MUNI" ]]` se agrega:
+
+  ```
+  if { cat "$WORKDIR/stderr"; jq -rR 'fromjson? | select(type=="object" and (((.type // "") | test("^(assistant|tool|user)\\.")) | not)) | tostring' "$WORKDIR/salida.jsonl"; } 2>/dev/null \
+     | grep -qiE '(status|HTTP)[^0-9]{0,3}402|exceeded your monthly quota'; then
+    error "cuota mensual agotada para $CUENTA (HTTP 402): no se reintenta hasta el reinicio mensual"
+    exit 4
+  fi
+  ```
+
+  Solo se busca en el stderr y en los eventos JSON que no son `assistant.*`, `tool.*` ni `user.*`. Así, el código que Copilot leyó o lo que respondió el modelo (que puede contener «402» o «monthly quota») nunca agota una cuenta por un mes.
+
+- **Entidad negada sale 5, no 3.** Nueva función `sin_entidad() { error "$*"; exit 5; }` junto a `no_disponible`. Las cinco negaciones por entidad o cuenta pasan de `no_disponible` a `sin_entidad`, con el mismo mensaje: `$W:72`, `:78`, `:81`, `:84` y `:91`. El resto de `no_disponible` (sin token, timeout, Copilot falló, contexto inválido) sigue saliendo 3.
+
+  En el comentario de cabecera, la línea `# Salida:` (12) pasa a `# Salida: 0 ok · 1 uso incorrecto · 3 no disponible (sin token, Copilot falló) · 4 cuota mensual agotada (HTTP 402) · 5 sin entidad o cuenta negada`. La línea 8 agrega `(o cbuguenom3lla con COPILOT_CUENTA, con su gh en ~/.config/gh-student2)` después de `bajo ~/Dev/personal -> buguenocesar92`.
+
+**Tests nuevos:** archivo `$K/tests/copilot-worker-cuentas.bats`. El worker se prueba en `"$BATS_TEST_DIRNAME/../../../bin/copilot-worker"`. El `setup`:
+
+- `export COPILOT_DEV_RAIZ="$BATS_TEST_TMPDIR/Dev"`;
+- un repo personal en `$COPILOT_DEV_RAIZ/personal/p` y uno municipal en `$COPILOT_DEV_RAIZ/muni/m`, cada uno con `git init -q` y un commit;
+- `unset COPILOT_CUENTA GH_TOKEN GITHUB_TOKEN COPILOT_GITHUB_TOKEN GH_CONFIG_DIR`;
+- un `gh` simulado en `$BATS_TEST_TMPDIR/bin`, puesto primero en `PATH`. El mock:
+  - anota en `$BATS_TEST_TMPDIR/gh.log` la línea `gh $* | GH_CONFIG_DIR=${GH_CONFIG_DIR:-} GH_TOKEN=${GH_TOKEN:-}`;
+  - con `auth token --user <u>` imprime `tok-<u>`;
+  - con `copilot --`, según `MOCK_GH_MODO`:
+    - `ok` (defecto): imprime `{"type":"assistant.message","data":{"phase":"final_answer","content":"OK"}}`;
+    - `402`: escribe en stderr `Error: Request failed with status 402: You have exceeded your monthly quota` y sale 1;
+    - `falla`: escribe en stderr `Error: no Copilot access (403)` y sale 1;
+    - `eco`: imprime en stdout `{"type":"tool.execution_complete","data":{"result":"línea 402: exceeded your monthly quota"}}` y `{"type":"assistant.message","data":{"content":"status 402: exceeded your monthly quota"}}`, escribe en stderr `Error: network` y sale 1.
+- El mock se escribe con un heredoc **sin comillas** (`cat > "$BATS_TEST_TMPDIR/bin/gh" <<EOF`), así la ruta de `gh.log` queda expandida y fija al crearlo; las variables que el mock evalúa al correr (`$*`, `${GH_CONFIG_DIR:-}`, `${GH_TOKEN:-}`, `${MOCK_GH_MODO:-ok}`) se escapan con `\$`. Cada test que cambia de modo hace `export MOCK_GH_MODO=<modo>` antes de `run`.
+
+Cada `@test` empieza con su ID. **Toda** llamada al worker en cw1 a cw6 lleva `</dev/null` (`run "$WORKER" "x" </dev/null`), porque el worker lee stdin cuando no es una TTY (`$W:97-98`).
+
+- **cw1: cuenta 2 en repo personal.** `cd` al repo personal; `COPILOT_CUENTA=cbuguenom3lla run "$WORKER" "x"`. Aserciones:
+  - `[ "$status" -eq 0 ]`;
+  - `grep -q 'gh auth token --user cbuguenom3lla | GH_CONFIG_DIR=/home/cesar/.config/gh-student2 ' "$BATS_TEST_TMPDIR/gh.log"`;
+  - `grep -q '^gh copilot .*GH_CONFIG_DIR= GH_TOKEN=tok-cbuguenom3lla$' "$BATS_TEST_TMPDIR/gh.log"`, que confirma que `GH_CONFIG_DIR` no se exportó a la llamada de Copilot.
+- **cw2: cuenta 2 en repo municipal se niega.** `cd` al repo municipal; `COPILOT_CUENTA=cbuguenom3lla run "$WORKER" "x"`. Aserciones: `[ "$status" -eq 5 ]`, `[[ "$output" == *negado* ]]` y `if grep -q 'auth token' "$BATS_TEST_TMPDIR/gh.log"; then false; fi`.
+- **cw3: 402 sale 4.** Repo personal, `MOCK_GH_MODO=402`, sin `COPILOT_CUENTA`. Aserciones: `[ "$status" -eq 4 ]`, `[[ "$output" == *"cuota mensual agotada para buguenocesar92"* ]]`, `[[ "$output" != *tok-* ]]` y `grep -q 'gh auth token --user buguenocesar92 | GH_CONFIG_DIR= ' "$BATS_TEST_TMPDIR/gh.log"` (la cuenta 1 usa la configuración de gh por defecto).
+- **cw7: un «402» en el código leído o en la respuesta no agota la cuenta.** Repo personal, `export MOCK_GH_MODO=eco`. Aserciones: `[ "$status" -eq 3 ]` y `[[ "$output" != *"cuota mensual"* ]]`.
+- **cw4: otro fallo sigue saliendo 3.** Repo personal, `MOCK_GH_MODO=falla`. Aserciones: `[ "$status" -eq 3 ]` y `[[ "$output" != *"cuota mensual"* ]]`.
+- **cw6: ruta sin entidad sale 5.** Un repo en `$BATS_TEST_TMPDIR/otro` (fuera de `$COPILOT_DEV_RAIZ`), con `COPILOT_CUENTA=buguenocesar92`. Aserciones: `[ "$status" -eq 5 ]` y `if grep -q 'auth token' "$BATS_TEST_TMPDIR/gh.log"; then false; fi`.
+- **cw5: cuenta desconocida.** Repo personal, `COPILOT_CUENTA=otra`. Aserciones: `[ "$status" -eq 5 ]` y `[[ "$output" == *cbuguenom3lla* ]]` (el mensaje lista las tres cuentas).
+
+**Verificación** (la registra el coordinador):
+
+- Rojo, con los tests escritos y antes de tocar `$W`: `bash $S/verificar.sh copilot-cuota-por-cuenta 1 --rojo 'bats --filter "^cw[13]:" skills/minimax-con-arquitecto-claude/tests/copilot-worker-cuentas.bats'`.
+- `bash $S/verificar.sh copilot-cuota-por-cuenta 1 'bats skills/minimax-con-arquitecto-claude/tests/copilot-worker-cuentas.bats'`
+- `bash $S/verificar.sh copilot-cuota-por-cuenta 1 'shellcheck -x bin/copilot-worker'`
+- Regresión de los tests propios del worker (negaciones por entidad en worktrees y timeout). `test-copilot-worker-entidad.sh:18` compara solo el mensaje (`grep -q -- "$4"`), no el código de salida, así que el cambio de 3 a 5 no lo rompe; el constructor **no** modifica `bin/tests/`: `bash $S/verificar.sh copilot-cuota-por-cuenta 1 'bash bin/tests/test-copilot-worker-entidad.sh && bash bin/tests/test-copilot-worker-timeout.sh'`
+
+## Tarea 2: el arnés recorre las cuentas y guarda la cuota por cuenta
+
+**`$K/scripts/comun.sh`:**
+
+- Nueva función, después de `limpiar_agotado`:
+
+  ```
+  # marcar_agotado_mes <clave>: la clave queda sin cuota hasta que cambie el mes UTC (HTTP 402 de
+  # Copilot: cuota mensual). No vence con ARQ_ENFRIAMIENTO_MIN.
+  marcar_agotado_mes() {
+    local clave="$1"
+    mkdir -p "$ARQ_GLOBAL/cuota"
+    printf 'mes:%s\n' "$(date -u +%Y-%m)" > "$ARQ_GLOBAL/cuota/$clave"
+  }
+  ```
+
+- En `en_enfriamiento`, justo después de leer `epoch`, se agrega:
+
+  ```
+  if [[ "$epoch" =~ ^mes:([0-9]{4}-[0-9]{2})$ ]]; then
+    [[ "${BASH_REMATCH[1]}" == "$(date -u +%Y-%m)" ]]
+    return
+  fi
+  ```
+
+  La validación de epoch que sigue no cambia.
+
+**`$K/scripts/proveedores.sh`:**
+
+- **`_copilot_cuentas`** (nueva, antes de `_copilot_cuenta`) imprime las cuentas en orden, una por línea, o sale 1:
+  - Con `COPILOT_CUENTA`:
+    - `muni-graneros` → `muni-graneros`;
+    - `buguenocesar92` → `buguenocesar92` y `cbuguenom3lla`;
+    - `cbuguenom3lla` → `cbuguenom3lla` y `buguenocesar92`;
+    - cualquier otra → sale 1.
+  - Sin `COPILOT_CUENTA`, por la ruta real (la misma lógica de hoy): bajo `~/Dev/muni` → `muni-graneros`; bajo `~/Dev/personal` → `buguenocesar92` y `cbuguenom3lla`.
+  - Si la ruta real no cae en ninguna de las dos, se repite la clasificación con el directorio padre del repo principal: `dirname` de `git -C "$REPO" -c core.fsmonitor= rev-parse --path-format=absolute --git-common-dir`, resuelto con `realpath -m`. En los dos caminos (ruta real y `git-common-dir`) la comparación es contra `"$(realpath -m "$HOME")/Dev/personal/"` y `"$(realpath -m "$HOME")/Dev/muni/"`, nunca contra `$HOME` sin resolver (hoy `proveedores.sh:721-724` compara una ruta resuelta con `$HOME` crudo). Es la misma lógica de `$W:55-69`, y con ella un worktree en `~/ai-worktrees` cuyo repo principal está en `~/Dev/personal` queda como personal. Si tampoco cae, sale 1.
+- **`_copilot_cuenta`** pasa a ser, literal: `_copilot_cuenta() { local l; l="$(_copilot_cuentas)" || return 1; printf '%s\n' "${l%%$'\n'*}"; }`. No usa una tubería con `head`, que bajo `pipefail` puede salir 141. El veto de `criticos.sh:324` no cambia.
+- **`copilot_lectura`** acepta un tercer argumento opcional `cuenta`. Si viene, se usa en lugar de `_copilot_cuenta`, y solo si es una de las que imprime `_copilot_cuentas`; si no, sale **5** con `copilot: cuenta fuera de la entidad`. La cuenta se valida **antes** de `copilot_context`, antes de escribir `copilot-envios.log` y antes de llamar al worker. La salida 5 es que el arnés registra como `sin-entidad`, sin marca de cuota. Si `_copilot_cuenta` falla porque no hay entidad, `copilot_lectura` también sale 5 (hoy sale 3, `proveedores.sh:737`).
+- **Rama `copilot)` de `consultar`** (líneas 979-1014). `modelo="${COPILOT_ARQUITECTO_MODEL:-${COPILOT_REVIEW_MODEL:-gpt-6.1-sol}}"`; si `_copilot_cuentas` falla, se registra `"$(date -Iseconds) $tipo copilot sin-entidad"` en `consultas.log`, **sin** `marcar_agotado`, y se pasa al siguiente proveedor. Si no falla, para cada `cuenta` de `_copilot_cuentas`, con las ramas **evaluadas en este orden exacto**; cada una termina con `continue`, `break` o `return`. `es_error_cuota` solo se consulta cuando rc no es 0, 4 ni 5, y la condición de hoy `[[ $rc -eq 3 ]] || es_error_cuota` (`proveedores.sh:1005`) baja a la penúltima rama:
+  - `clave="copilot-$cuenta-$modelo"`; si `en_enfriamiento "$clave"`, se registra `enfriamiento` y se sigue con la próxima cuenta;
+  - se llama `copilot_lectura "$sistema" "$prompt" "$cuenta"`;
+  - **rc 0:** `limpiar_agotado "$clave"`, `PROVEEDOR=copilot`, `MODELO_USADO="copilot-$modelo"` (mismo formato que hoy), stderr `ARQUITECTO: copilot ($cuenta, $modelo)`, log `"$fecha $tipo $clave ok"`, respuesta a `respuesta.tmp`, `return 0`;
+  - **rc 4:** `marcar_agotado_mes "$clave"`, stderr `SIN CUOTA MENSUAL: $clave (hasta el cambio de mes UTC)`, log `"$fecha $tipo $clave cuota-mes"`, y se sigue con la próxima cuenta;
+  - **rc 5 (sin entidad o cuenta negada):** log `"$fecha $tipo $clave sin-entidad"`, **sin** marca de cuota, y se sigue con la próxima cuenta;
+  - **rc 3 con `no respondió en` en el stderr del intento (timeout del worker, `$W:139-141`):** `marcar_agotado "$clave"`, log `"$fecha $tipo $clave timeout"`, y se **salta el resto de las cuentas** (siguiente proveedor): un cuelgue no depende de la cuenta y no debe duplicar la espera;
+  - **rc 3 o texto de cuota:** igual que hoy (`marcar_agotado`, log `cuota`) y se sigue con la próxima cuenta;
+  - **otro rc:** igual que hoy (log `error`, `hubo_error=1`) y se sigue con la próxima cuenta.
+
+**`$K/scripts/criticos.sh`, `_critico_copilot`:**
+
+- Los pasos 1 a 3 (veto, cuenta no municipal, worker) no cambian.
+- Los pasos 4 a 8 se repiten para cada `cuenta` de `_copilot_cuentas`, con `clave="copilot-$cuenta-$modelo"`, el mismo `modelo` y `copilot_lectura … "$cuenta"`. Cada intento tiene su propio `sub` limpio.
+- **Resultado de cada cuenta**, evaluado en este orden exacto (cada rama termina con `continue`, `break` o `return`; `es_error_cuota` solo se consulta cuando rc no es 0, 4 ni 5, y la condición de hoy de `criticos.sh:374` baja a la penúltima rama):
+  - con rc 0, devuelve lo de `_critico_resultado copilot "$modelo" …`;
+  - con rc 4, `marcar_agotado_mes`, `_critico_registrar copilot cuota-mes` y sigue con la próxima cuenta;
+  - con rc 5, `_critico_registrar copilot sin-entidad` (sin marca de cuota) y sigue con la próxima cuenta;
+  - con rc 3 y `no respondió en` en el stderr, `marcar_agotado`, `_critico_registrar copilot timeout` y **no** prueba las cuentas restantes (sale del bucle con el resultado de «agotadas»);
+  - con rc 3 o texto de cuota, `marcar_agotado`, `_critico_registrar copilot cuota` y sigue con la próxima cuenta;
+  - con otro rc, `_critico_registrar copilot error` y sigue con la próxima cuenta, recordando el error.
+- **Al agotarse las cuentas:** devuelve 1 si alguna dio error y 6 si no.
+- `cuota-mes` y `sin-entidad` (si falta) se agregan a la lista de resultados documentada en `SKILL.md:60`, entre `cuota` y `ocupado`. Es el único cambio en `SKILL.md`.
+
+**Visibilidad del agotamiento mensual:**
+
+- **`claude-arquitecto.sh`, `_accion_estado` (líneas 914-915).** Hoy solo muestra contenidos `^[0-9]{1,12}$`. Se agrega como `elif` del `if` de la línea 915: si el contenido es `mes:AAAA-MM` y coincide con el mes UTC actual, imprime `<clave>: sin cuota mensual (hasta el cambio de mes UTC; marcado AAAA-MM; para reactivar: rm "$ARQ_GLOBAL/cuota/<clave>")`, con `$ARQ_GLOBAL` y `<clave>` expandidos.
+- **`$K/hooks/arquitecto-sesion.sh` (líneas 36-47).** La rama `mes:` se inserta entre la línea 42 (`epoch="$(cat …)"`) y la línea 43 (`[[ "$epoch" =~ ^[0-9]{1,12}$ ]] || continue`), que no cambia; la rama hace `continue` tras imprimir. Recibe la misma rama, con el texto `<clave> sin cuota mensual (hasta el cambio de mes UTC; para reactivar: rm <ruta de la clave>).`. Su regex de clave pasa a `^[a-zA-Z0-9][a-zA-Z0-9._-]{0,60}$`, para aceptar el `.` de los modelos.
+- **Test del hook:** en el archivo de tests de hooks del skill (`$K/tests/hooks.bats`), se agrega **cpc10**. Escribe `mes:` con el mes UTC actual en `cuota/copilot-buguenocesar92-gpt-6.1-sol`, corre el hook igual que los tests existentes de ese archivo y comprueba que la salida contiene `copilot-buguenocesar92-gpt-6.1-sol sin cuota mensual` y `para reactivar: rm `.
+
+**Tests nuevos en `$K/tests/criticos.bats`** (al final; usan los helpers del archivo). Hoy el mock `copilot-worker` responde igual a cualquier cuenta. En los tests nuevos se reemplaza por uno propio, creado dentro del test. Ese mock:
+
+- anota `$COPILOT_CUENTA` en `$HOME/mockout/copilot-cuentas`;
+- con `COPILOT_CUENTA=buguenocesar92` escribe en stderr `cuota mensual agotada (HTTP 402)` y sale 4;
+- con `cbuguenom3lla` imprime `$OK_TXT` y sale 0.
+
+Cada `@test` empieza con su ID:
+
+- **cpc1: agotada la 1, la 2 sigue disponible (crítico).** `export ARQ_CRITICOS=copilot`, `COPILOT_CUENTA=buguenocesar92`; `run bash "$ARQ" criticar demo`. Aserciones:
+  - `[ "$status" -eq 0 ]`;
+  - `[ "$(paste -sd' ' "$HOME/mockout/copilot-cuentas")" = "buguenocesar92 cbuguenom3lla" ]`;
+  - `grep -qx 'mes:[0-9]\{4\}-[0-9]\{2\}' "$XDG_STATE_HOME/minimax-arquitecto/cuota/copilot-buguenocesar92-gpt-6.1-sol"`;
+  - `[ ! -e "$XDG_STATE_HOME/minimax-arquitecto/cuota/copilot-cbuguenom3lla-gpt-6.1-sol" ]`.
+
+  Si `ARQ_GLOBAL` no es `$XDG_STATE_HOME/minimax-arquitecto` en este archivo, se usa la ruta real de `ARQ_GLOBAL` conservando la intención.
+- **cpc2: el agotamiento mensual persiste y la cuenta 1 no se vuelve a llamar.** La preparación y el primer `run` de cpc1. Antes de la segunda llamada: `: > "$HOME/mockout/copilot-cuentas"`; luego `ARQ_ENFRIAMIENTO_MIN=0 run bash "$ARQ" criticar demo`. Aserciones: `[ "$status" -eq 0 ]` y `[ "$(paste -sd' ' "$HOME/mockout/copilot-cuentas")" = "cbuguenom3lla" ]`.
+- **cpc3: un mes distinto ya no cuenta.** Se escribe `mes:2000-01` en la clave de cuota de `buguenocesar92`; `run bash -c 'source "$1/comun.sh"; en_enfriamiento copilot-buguenocesar92-gpt-6.1-sol' _ "$BATS_TEST_DIRNAME/../scripts"`; `[ "$status" -eq 1 ]`. Con `mes:` y el mes UTC actual: `[ "$status" -eq 0 ]`. Si `comun.sh` necesita otras variables para cargarse solo, se exportan las mínimas, conservando la intención.
+- **cpc4: la cadena de revisión (`consultar`) también recorre las cuentas.** Con el mismo mock de cpc1, dentro del repo del test, con `ARQUITECTO_CADENA=copilot` y `COPILOT_CUENTA=buguenocesar92`: `run bash -c 'set -eo pipefail; SCRIPT_DIR="$1"; source "$1/comun.sh"; source "$1/proveedores.sh"; iniciar demo; consultar revisar "sis" "p"' _ "$BATS_TEST_DIRNAME/../scripts"`. `SCRIPT_DIR` se fija porque `proveedores.sh:26` lo lee y lo define `claude-arquitecto.sh`, no `comun.sh`; sin `-u`, porque los scripts no se cargan con `set -u`. Aserciones: `[ "$status" -eq 0 ]`, `[ "$(paste -sd' ' "$HOME/mockout/copilot-cuentas")" = "buguenocesar92 cbuguenom3lla" ]` y `grep -q 'revisar copilot-cbuguenom3lla-gpt-6.1-sol ok' "$(estado)/consultas.log"`.
+- **cpc8: una cuenta inválida para `copilot_lectura` sale 5 y no marca cuota.** Instala el mismo mock de cpc1 (el que anota en `$HOME/mockout/copilot-cuentas`). Con `COPILOT_CUENTA=buguenocesar92`: `run bash -c 'set -eo pipefail; SCRIPT_DIR="$1"; source "$1/comun.sh"; source "$1/proveedores.sh"; iniciar demo; copilot_lectura s p otra' _ "$BATS_TEST_DIRNAME/../scripts"`. Aserciones: `[ "$status" -eq 5 ]`, `[[ "$output" == *"cuenta fuera de la entidad"* ]]`, `[ ! -s "$HOME/mockout/copilot-cuentas" ]` y `[ "$(llamadas copilot-worker)" -eq 0 ]` (el worker no se llamó) y que no exista `copilot-envios.log` en el estado del slug (`[ ! -e "$(estado)/copilot-envios.log" ]`; si el helper `estado` apunta a otra ruta en este archivo, se usa la ruta real de `$STATE`, conservando la intención).
+- **cpc9: `estado` muestra la cuota mensual.** Se escribe `mes:` con el mes UTC actual en `cuota/copilot-buguenocesar92-gpt-6.1-sol`; `run bash "$ARQ" estado`; `[[ "$output" == *"copilot-buguenocesar92-gpt-6.1-sol: sin cuota mensual"* ]]` y `[[ "$output" == *"para reactivar: rm "*"/cuota/copilot-buguenocesar92-gpt-6.1-sol"* ]]`.
+- **cpc6: un fallo de entidad no deja enfriamiento.** El mock `copilot-worker` sale 5 con `negado: sin entidad` para cualquier cuenta. `export ARQ_CRITICOS=copilot,opus COPILOT_CUENTA=buguenocesar92`, con `responder claude default "$OK_TXT"`; `run bash "$ARQ" criticar demo`. Aserciones:
+  - `[ "$status" -eq 0 ]`, porque responde opus;
+  - `[ -z "$(find "$XDG_STATE_HOME/minimax-arquitecto/cuota" -name 'copilot-*' 2>/dev/null)" ]`;
+  - `grep -q 'criticar copilot sin-entidad' "$(estado)/consultas.log"`.
+- **cpc7: un worktree fuera de `~/Dev` se clasifica por su repo principal.** Sin `COPILOT_CUENTA`. En los tests `HOME` es temporal. Se prepara con `git init -q "$HOME/Dev/personal/pr"`, luego `git -C "$HOME/Dev/personal/pr" -c user.name=t -c user.email=t@t commit -q --allow-empty -m x` y luego `git -C "$HOME/Dev/personal/pr" worktree add -q "$BATS_TEST_TMPDIR/wt"`. Luego `run bash -c 'SCRIPT_DIR="$1"; source "$1/comun.sh"; source "$1/proveedores.sh"; REPO="$2"; _copilot_cuentas' _ "$BATS_TEST_DIRNAME/../scripts" "$BATS_TEST_TMPDIR/wt"`. Aserciones: `[ "$status" -eq 0 ]` y `[ "$output" = $'buguenocesar92\ncbuguenom3lla' ]`. Si los scripts necesitan otras variables para cargarse, se exportan las mínimas, conservando la intención.
+- **cpc12: en un repo municipal, `_copilot_cuentas` nunca lista la cuenta 2.** `nuevo_repo "$HOME/Dev/muni/m"`, sin `COPILOT_CUENTA`, y el mismo `run bash -c '…; _copilot_cuentas'` de cpc7 con `REPO` en ese repo (agregando `SCRIPT_DIR="$1"`). `[ "$status" -eq 0 ]` y `[ "$output" = "muni-graneros" ]`. Se repite con `COPILOT_CUENTA=muni-graneros`, con la misma aserción. Es la única barrera de la cadena `consultar`, que no tiene veto municipal propio.
+- **cpc11: un timeout no se repite con la cuenta 2.** Mock propio: anota `$COPILOT_CUENTA` como los demás, escribe en stderr `copilot: no respondió en 1s` y sale 3 para cualquier cuenta. `export ARQ_CRITICOS=copilot COPILOT_CUENTA=buguenocesar92`; `run bash "$ARQ" criticar demo`. Aserciones: `[ "$(paste -sd' ' "$HOME/mockout/copilot-cuentas")" = "buguenocesar92" ]` y `grep -q 'criticar copilot timeout' "$(estado)/consultas.log"`.
+- **cpc5 (regresión, ya pasa hoy; no es rojo): un repo municipal nunca prueba la cuenta 2.** `export ARQ_CRITICOS=copilot COPILOT_CUENTA=muni-graneros`; `run bash "$ARQ" criticar demo`; `[ ! -s "$HOME/mockout/copilot-cuentas" ]` (el veto actúa antes del worker), `[ "$status" -eq 6 ]` y `grep -q 'criticar copilot sin-entidad' "$(estado)/consultas.log"`. Si el veto municipal hoy registra otro resultado distinto de `sin-entidad`, se usa el que registra hoy (`criticos.sh:313-327`), conservando la intención: no se llama al worker y sale 6.
+
+**Tests existentes:** las claves pasan de `copilot-<modelo>` a `copilot-<cuenta>-<modelo>`. Cualquier aserción que nombre `copilot-<modelo>` como clave de cuota o de `consultas.log` se adapta a la clave con cuenta, sin cambiar su intención. Con dos cuentas personales, el worker simulado se llama dos veces cuando la cuenta 1 falla, y cambian exactamente estas cinco aserciones de `criticos.bats`:
+
+- línea 120: `[ "$(orden)" = "deepseek copilot-worker agy agy claude" ]` pasa a `[ "$(orden)" = "deepseek copilot-worker copilot-worker agy agy claude" ]`;
+- línea 193: `[ "$(orden)" = "copilot-worker agy" ]` pasa a `[ "$(orden)" = "copilot-worker copilot-worker agy" ]`;
+- línea 203: igual que la 193;
+- línea 572 (t5): `"agy agy copilot-worker deepseek claude"` pasa a `"agy agy copilot-worker copilot-worker deepseek claude"`;
+- línea 629 (csg2): `"copilot-worker deepseek claude"` pasa a `"copilot-worker copilot-worker deepseek claude"`.
+
+Ninguna aserción de `"$status" -eq 3` sobre `copilot_lectura` existe en `respaldo.bats`, `copilot-contexto.bats` ni `hooks.bats` (revisado con grep el 6-dic), así que el cambio de 3 a 5 de `proveedores.sh:737` no toca otros tests.
+
+Son las únicas aserciones de `orden` que se pueden tocar. Si cualquier otra aserción de `orden` o de cantidad de llamadas a `copilot-worker` falla, el constructor **no** la ajusta: la reporta en `bloqueo.md` y se detiene.
+
+**Verificación** (la registra el coordinador):
+
+- Rojo, con los tests escritos y antes de tocar `comun.sh`, `proveedores.sh` y `criticos.sh`: `bash $S/verificar.sh copilot-cuota-por-cuenta 2 --rojo 'bats --filter "^cpc1:" skills/minimax-con-arquitecto-claude/tests/criticos.bats'` y `bash $S/verificar.sh copilot-cuota-por-cuenta 2 --rojo 'bats --filter "^cpc4:" skills/minimax-con-arquitecto-claude/tests/criticos.bats'`.
+- `bash $S/verificar.sh copilot-cuota-por-cuenta 2 'bats skills/minimax-con-arquitecto-claude/tests/criticos.bats skills/minimax-con-arquitecto-claude/tests/copilot-contexto.bats skills/minimax-con-arquitecto-claude/tests/respaldo.bats skills/minimax-con-arquitecto-claude/tests/hooks.bats'`
+- `bash $S/verificar.sh copilot-cuota-por-cuenta 2 'shellcheck -x skills/minimax-con-arquitecto-claude/scripts/comun.sh skills/minimax-con-arquitecto-claude/scripts/proveedores.sh skills/minimax-con-arquitecto-claude/scripts/criticos.sh skills/minimax-con-arquitecto-claude/scripts/claude-arquitecto.sh skills/minimax-con-arquitecto-claude/hooks/arquitecto-sesion.sh'`
+
+## Verificación final
+
+- `bash $S/verificar.sh copilot-cuota-por-cuenta final 'env -u ENTORNO_MINIMO_PERMITIR_SKIP ~/bin/carga-segura copilot-cuentas-final -- bats skills/minimax-con-arquitecto-claude/tests/'`
+- `bash $S/verificar.sh copilot-cuota-por-cuenta final 'bash bin/tests/test-copilot-worker-entidad.sh && bash bin/tests/test-copilot-worker-timeout.sh'`
+- `bash $S/verificar.sh copilot-cuota-por-cuenta final 'red-team-fuzzer .'`
+- `bash $S/verificar.sh copilot-cuota-por-cuenta final 'universal-pattern-detector --with-semgrep .'`
+
+El coordinador registra todas las verificaciones fuera del constructor. El constructor no corre `verificar.sh` ni `carga-segura`; solo corre los `bats`, `shellcheck` y los dos `bin/tests/test-copilot-worker-*.sh` de cada tarea hasta verde.
+
+## Fuera de alcance
+
+- La copia `~/Dev/scripts/copilot-worker` y sus tests.
+- La instalación en `/usr/local/bin` (la hace Brain).
+- La cuenta 2 en repos municipales y el router de cuentas: van en el slug del router.
+- Cualquier otro script o suite fuera de los nombrados. En `claude-arquitecto.sh` solo cambia `_accion_estado`; en el hook, solo la rama de cuota y su regex.
+- Copilot para config-claude mismo: su repo principal vive en `~/.config-claude`, fuera de `~/Dev/personal`, así que `_copilot_cuentas` sigue saliendo 1 ahí y el worker niega cualquier `COPILOT_CUENTA` sin entidad (`$W:71-72`). Este slug no lo cambia.
+
+PLAN_LISTO

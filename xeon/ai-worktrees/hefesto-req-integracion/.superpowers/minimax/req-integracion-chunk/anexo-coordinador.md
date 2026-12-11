@@ -1,0 +1,1 @@
+Plan v3: la Tarea 1 (817a01c) ya está hecha. En la Tarea 2 los archivos AnonimizadorHumoTrozosTest.php y PuenteEspecificacionLargaTest.php están sin commit: deja AnonimizadorHumoTrozosTest.php idéntico a la v3 (cambia solo la última aserción) y continúa con la verificación de la Tarea 2 y la final.

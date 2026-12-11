@@ -1,0 +1,8 @@
+Revisión completada contra el plan sellado (`plan.md`), el diff (`diff.patch`), el historial de commits (`log.txt`) y el registro de verificaciones (`verificacion.txt`):
+
+- **Tarea 1 (`TokenDeSesion` y `TokenDeSesionTest`)**: cumple el contrato Java puro sin dependencias de `android.*` ni escritura en logs, con migración desde `claroHeredado`, revocación si el claro no se puede borrar tras reintento, fallo cerrado ante clave invalidada o `RuntimeException` del proveedor/almacén, y los 22 tests unitarios en verde.
+- **Tarea 2 (`CifradoConKeystore`, `TokenSeguro`, `TokenSeguroPlugin`, `MainActivity`, `CanalDelRastro`, `TokenSeguroTest` y candados)**: instancia única por proceso con `commit()`, mensajes de rechazo fijos sin propagar excepciones por el puente Capacitor, registro en `MainActivity`, lectura desde `CanalDelRastro` sin referencias a `CapacitorStorage` y compilación verificada de `TokenSeguroTest`.
+- **Tarea 3 (`api.js`, `api.d.ts`, `token-seguro.ts`, `ui/main.tsx` y tests Vitest)**: almacén del token inyectable con `Preferences` por defecto fuera del APK, `almacenNativoDelToken` sin caída a `Preferences` en fallo de escritura y con limpieza del claro heredado al borrar, fijado en `ui/main.tsx` dentro de `if (esNativo())` antes de `arrancarPuenteNativo()` cumpliendo tanto `token-seguro-candado.test.ts` como `andamiaje.test.ts`.
+- **Tarea 4 (`CHANGELOG.md` y verificaciones finales)**: entrada en `CHANGELOG.md` y verificaciones (`GRADLE_JVM`, suite completa de `resources/app-terreno`, `tsc --noEmit`, `red-team-fuzzer` y `universal-pattern-detector --with-semgrep`) registradas con salida 0 y sin archivos fuera de alcance.
+
+VEREDICTO: APROBADO

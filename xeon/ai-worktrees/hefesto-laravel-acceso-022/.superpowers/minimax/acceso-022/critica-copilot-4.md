@@ -1,0 +1,7 @@
+1. **ACC-02: la implementación no exige que la ruta use `auth:sanctum`.** El plan comprueba `abilities:` y vuelve a comparar el bearer, el hash y el tokenable, pero eso no demuestra por sí solo que el guard Sanctum autenticó la petición. Las pruebas usan siempre `auth:sanctum`, así que podrían pasar aunque la implementación omitiera esa condición. Añade el requisito explícito de `auth:sanctum` y una prueba con `auth:web` + `abilities:` que, aun con un ****** no exima MFA.
+
+2. **Las pruebas de documentación aún permiten ejemplos incoherentes.** `ReadmeTest` comprueba que la habilidad de `createToken()` aparece en `abilities_exentas`, pero solo busca cualquier `'abilities:` en otra parte: la ruta podría exigir una habilidad distinta y la prueba pasaría. Comprueba que la misma habilidad figure en la emisión, la configuración y el middleware de ruta; verifica también la instrucción de migración de cada nombre antiguo, no solo su presencia en la tabla. Para CHANGELOG, exige que cada par incompatible aparezca en la misma fila, no solo que ambos nombres existan en el archivo.
+
+**Verificación de Sanctum:** `laravel/sanctum` **v4.5.0 sí existe**; su `composer.json` admite Illuminate `^12.0|^13.0`, y la versión contiene `HasApiTokens`, `PersonalAccessToken::findToken()` y `CheckAbilities`. La objeción anterior sobre usar Sanctum real está atendida; no encuentro evidencia concreta de SSRF, inyección ni secretos expuestos.
+
+CRITICA: OBJECIONES
