@@ -1,0 +1,6 @@
+# cas-graneros — integracion-cas-fix (2026-11-21)
+- Corrige el lote `integracion-cas` según el informe de Antigravity: catálogo canónico de `TipoDeuda` (7 valores de API_REST_PAGOS_CAS §3), `ColeccionDeuda` recorrible (`IteratorAggregate`), convenios de vehículo en la consulta por placa del fake, SQLSTATE leído de `errorInfo[0]` (28000 y HYT00 como CAS no disponible), guarda de base vacía, docblock de `CasRechazoOperacion`, `cas:diagnostico` informa usuario y clave y falla si faltan, `trust_server_certificate` como texto y candado de la IP sobre todo el árbol.
+- 4 tareas, commit local por tarea: `b4b607b`, `049d927`, `7205dd0`, `eef73b6`. Sin push (fuera de alcance).
+- Verificación: suite completa 1017 passed / 0 failed (1 risky y 23 skipped preexistentes); PHPStan nivel 8 sin errores; Pint sin diferencias; `red-team-fuzzer` 0 ALTO / 0 MEDIO; `universal-pattern-detector --with-semgrep` 0 ALTO / 0 MEDIO / 1 BAJO (match de 3 ramas en `exigirAvailable`, sin patrón: el plan lo decidió así).
+- Revisión: Codex `VEREDICTO: APROBADO` (ronda 1, sin zonas tocadas, sin pendientes).
+- Nota de entorno: el symlink `public/storage` (creado por el entrypoint del contenedor, ignorado por git) bloquea la compuerta del revisor; se quita mientras dura la revisión y el entrypoint lo recrea.

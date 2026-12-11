@@ -1,0 +1,24 @@
+# hefesto-cotizador: cotización con hardware y servicios (22-nov-2026)
+
+- Rama `feature/cotizacion-hardware-servicios` → PR #9 hacia develop (**borrador**: parada de UI). Integra la rama hermana `feature/cotizacion-hw-servicios-front` (merge `a1395d8`).
+- Spec: `docs/superpowers/specs/2026-11-22-cotizacion-hardware-y-servicios-design.md`.
+- Capturas para César: `~/Dev/reports/personal/cotizador-hardware-servicios-capturas/` (12 archivos: escritorio y móvil, claro y oscuro; formulario, resultado y solicitud enviada; API simulada).
+- Constructores:
+  - MiniMax construyó las tareas 1 y 2 del backend y todo el frontend, hasta que se agotó su plan de tokens (429/exit 6).
+  - Claude Sonnet (respaldo) hizo el resto.
+  - Codex sin cuota hasta el 27-nov. DeepSeek con HTTP 402 (sin saldo): la crítica de los planes la hizo un subagente Claude independiente (11 objeciones, todas incorporadas).
+- Revisiones (`/home/cesar/.local/state/minimax-arquitecto/…/<slug>/revision-*.md`):
+  - `cotizacion-hw-servicios-front`: Gemini hydrogen APROBADO en la ronda 3.
+  - `cotizacion-hw-servicios`: Gemini APROBADO-PROVISIONAL, confirmado por Claude opus en la ronda 3.
+  - `cotizacion-hw-servicios-pulido`: Gemini provisional, confirmado por Claude en la ronda 2.
+- Verificación sobre HEAD `209e3d4`:
+  - Pest: 991 passed, 24 skipped, 1 risky, 0 fallos.
+  - PHPStan: OK.
+  - Pint: PASS 401.
+  - Frontend: `test:quote`, `tsc`, `build`, `frontend:check` y `validate:a11y` con 0.
+  - Reflow a 320 y 390 px: OK.
+- Pendiente de César:
+  - Aprobar la UI.
+  - Definir el margen y los precios reales de los servicios, y los textos legales y de privacidad.
+  - Revisar la zona horaria de la sesión de PostgreSQL (`AppServiceProvider`) antes de desplegar si ya hay datos escritos.
+  - PDF y correo quedan para la siguiente rebanada.

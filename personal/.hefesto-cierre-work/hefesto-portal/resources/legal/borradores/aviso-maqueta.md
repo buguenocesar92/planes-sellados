@@ -1,0 +1,7 @@
+> **Borrador — no usar sin revisión de abogado (L17, L19).** Texto literal del Prompt 12 §1 más el aviso de envío a un proveedor externo (L4, L10), la transferencia internacional a Estados Unidos y la prohibición de datos personales de terceros en toda imagen. Copyright de las imágenes subidas: cuestión abierta para el abogado (L17).
+
+Sube tu propio sitio o una referencia de estilo. No subas el sitio de otro negocio con la intención de copiarlo: usamos esta imagen solo para tomar la idea general de diseño (layout, tipografía, colores), no para reproducirlo exactamente.
+
+No subas imágenes que muestren datos personales de terceros (nombres, teléfonos, correos, direcciones, rostros, documentos), ni en la imagen de referencia ni en las fotos que agregues después a tu maqueta. Si la imagen los trae, tápalos antes de subirla.
+
+Para generar la maqueta enviamos la imagen de referencia, reducida y sin metadatos, a Anthropic (proveedor del modelo de inteligencia artificial), que actúa como encargado de tratamiento y está en Estados Unidos: esto es una transferencia internacional de datos. Las fotos que subes para tu maqueta no se envían al proveedor; se guardan en nuestros servidores y se muestran solo en la vista previa de tu cuenta. Borramos la imagen de referencia 24 horas después de generada la maqueta; conservamos solo la descripción de diseño (secciones, colores y textos) y tus fotos mientras tu cuenta de prospecto esté vigente.

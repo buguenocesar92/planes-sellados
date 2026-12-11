@@ -1,0 +1,23 @@
+# discapacidad-graneros: laravel-muni-ui 0.19.0 → 0.22.2 (23-nov-2026)
+
+- PR a develop: https://github.com/muni-graneros/discapacidad-graneros/pull/131 (rama `chore/claude-muni-ui-0222-20261123`, commits ac3739d y a39f475). Sin release ni despliegue.
+- **Cambios:**
+  - constraint `^0.22.2`;
+  - el lock mueve solo muni-ui;
+  - `public/vendor/muni-ui/filament.css` republicado (+81/−3);
+  - tabla de versiones de CLAUDE.md;
+  - CHANGELOG;
+  - test `MuniUiAlDiaTest`, que exige la versión, la copia idéntica al vendor (sha256) y las marcas del tema.
+- **Revisión de compatibilidad:**
+  - Filament 5.10.2 cumple el `conflict` de 0.22.0.
+  - No usa `segmented` ni `accordion` con `items`.
+  - La CSP de estilos tiene `'unsafe-inline'`, así que el nonce no cambia nada.
+  - Las reglas propias de `theme.blade.php` son solo de foco y no chocan con el borde en capa.
+- **Verificación:**
+  - suite completa en MariaDB/Redis efímeros con 0 fallos (1162 advertencias de `file_get_contents`, que ya salían antes del cambio);
+  - PHPStan, Pint y los escáneres, en verde.
+- **Revisión:** Claude (Opus) APROBADO en la ronda 2. La ronda 1 fueron compuertas mecánicas: al runner le faltaba una APP_KEY desechable y faltaba registrar la tarea 1 en verde.
+- **Pendiente:**
+  - verificación visual en el navegador, claro y oscuro (franja, borde 3:1, foco lima de la barra lateral), antes de main;
+  - el lock quedó con `plugin-api-version` 2.6.0 (Composer local más viejo), sin efecto funcional;
+  - las reglas «redundantes» de `theme.blade.php` siguen en pie, porque borrarlas es otra tarea.

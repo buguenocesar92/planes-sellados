@@ -1,0 +1,5 @@
+Eres el constructor de la ronda 3 de un plan sellado (v2). Trabaja SOLO en /home/cesar/ai-worktrees/consola-a11y/scaffold-laravel-filament-pwa.
+Lee ENTERO .superpowers/minimax/consola-a11y-nombre/plan.md. La Tarea 1 está cumplida: NO la rehagas ni toques sus archivos. Ejecuta la Tarea 2, pasos 1 a 9, copiando cada comando tal cual, en orden, uno por invocación de shell, desde la raíz del repo (usa `env -C <raíz> bash -c '…'` si tu shell no parte ahí; no `cd … &&`).
+El paso 6 va en primer plano con el máximo de tiempo; no lo canceles ni lo mandes a segundo plano. La cola de carga-segura puede tardar mucho: espera.
+Reglas: ningún archivo versionado cambia, ningún commit nuevo, no push ni PR. No leer archivos .env. No tocar .githooks ni nada bajo ~/.claude. Prohibido definir CARGA_MAX_TRABAJOS o CARGA_MAX_HOLGADO. No edites verificacion.txt salvo el paso 5. Si un paso falla como describe el plan, escribe bloqueo.md y detente.
+Al terminar imprime: resultado de cada paso (código de salida), la línea «Tests:» del paso 6, el valor de compuerta= del paso 7 y `git log --oneline -1`.

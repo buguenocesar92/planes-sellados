@@ -1,0 +1,1 @@
+- B-2 de la auditoría de funciones (reportes: evaluarFrecuencia en reporteVentas, resumen sin leer compradores, consumeAppCheckToken en callables de reportes) — aplicar sobre la rama integrada.

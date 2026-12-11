@@ -1,0 +1,2 @@
+- strix-allowlist (6a), seguimiento tras aprobar: la validación debe rechazar el bloque vacío `[allowlist] paths = []`, porque gitleaks 8.30.1 falla con «[[allowlists]] must contain at least one check». Lo verifiqué; el formato correcto vacío es `[extend] useDefault = true`. Corregir también el README de allowlist. Hallazgo de dev-8f.
+- estado-entidad: excluir muni-kit/Codelco si vive en ~/Dev/personal (decisión César).

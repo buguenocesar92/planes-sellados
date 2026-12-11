@@ -1,0 +1,120 @@
+# Observaciones de la auditoría del ecosistema (2026-10-29)
+
+Solo observaciones. NO se aplicó ninguna refactorización. Cada una requiere su propio plan individual
+(plan no iniciado). La conveniencia es la del patrón más urgente de cada repo.
+
+## Accionables (conveniente = sí)
+
+- **web-graneros** (muni, PHP): Command — El método tiene 68 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **licencias-graneros** (muni, PHP): Strategy — El condicional evalúa 11 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **feria-graneros** (muni, PHP): Strategy — El condicional evalúa 40 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **discapacidad-graneros** (muni, PHP): Strategy — El condicional evalúa 3 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **control-acceso-graneros** (muni, PHP): Strategy — El condicional evalúa 5 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **seguridad-graneros** (muni, PHP): Command — El método tiene 95 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **rrhh-graneros** (muni, PHP): Strategy — El condicional evalúa 4 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **atencionvecino** (muni, PHP): Command — El método tiene 74 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **credenciales-graneros** (muni, PHP): Strategy — El condicional evalúa 4 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **laravel-muni-ui** (muni, PHP): Command — El método tiene 55 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **laravel-muni-shared** (muni, PHP): Command — El método tiene 61 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **laravel-arcop-panel** (muni, TypeScript/Node): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **laravel-panel-base** (muni, PHP): Strategy — El condicional evalúa 4 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **laravel-centinela** (muni, PHP): Strategy — El condicional evalúa 6 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **laravel-rag** (muni, PHP): Builder — El método tiene 17 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **laravel-anonimizacion** (muni, PHP): Command — El método tiene 55 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **dahua-bridge** (muni, Python): Command — El método tiene 55 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **dahua-reports** (muni, Python): Builder — El método tiene 8 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **network_discovery** (muni, Python): Command — El método tiene 118 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **scaffold-laravel-filament-pwa** (muni, PHP): Command — El método tiene 58 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **SIGDOM** (muni, TypeScript/Node): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **alerta-graneros** (muni, TypeScript/Node): Command — El método tiene 93 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **dispositivos-graneros** (muni, Python): Command — El método tiene 58 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **ferias-api-graneros** (muni, Python): Command — El método tiene 58 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **laravel-muni-acceso** (muni, PHP): Command — El método tiene 74 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **laravel-muni-candados** (muni, PHP): Builder — El método tiene 7 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **laravel-muni-mfa** (muni, PHP): Command — El método tiene 118 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **laravel-muni-onboarding** (muni, PHP): Command — El método tiene 81 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **openrouter-laravel** (muni, PHP): Extract Class — El código medido tiene 407 líneas y 11 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **venta-puestos** (muni, TypeScript/Node): Command — El método tiene 122 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **arcop-open-gen-auditor-sistema-completo** (personal, TypeScript/Node): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **calify-fit** (personal, PHP): Builder — El método tiene 1 array(s) asociativo(s) sin tipar: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **ecosistema-obsidian** (personal, Python): Command — El método tiene 53 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-academia-moodle-supabase** (personal, Python): Chain of Responsibility — El método tiene 15 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-actas-hedgedoc-supabase** (personal, Python): Command — El método tiene 54 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-activos-snipeit-mariadb** (personal, Python): Extract Class — El código medido tiene 402 líneas y 22 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-agenda-easyappointments-mariadb** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-alertas-ntfy-supabase** (personal, Python): Command — El método tiene 101 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-analitica-metabase-supabase** (personal, Python): Chain of Responsibility — El método tiene 15 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-anonimizador** (personal, Python): Command — El método tiene 135 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-antispam-rspamd** (personal, Python): Command — El método tiene 54 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-archivo-paperless-supabase** (personal, Python): Chain of Responsibility — El método tiene 11 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-arcop-open-gen-auditor** (personal, TypeScript/Node): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-arriendos-supabase-odoo** (personal, TypeScript/Node): Extract Class — El código medido tiene 377 líneas y 5 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-atencion-chatwoot-supabase** (personal, Python): Chain of Responsibility — El método tiene 15 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-base-datos-baserow** (personal, Python): Command — El método tiene 54 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-biblioteca-linkding-supabase** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-boletines-listmonk-supabase** (personal, Python): Chain of Responsibility — El método tiene 15 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-boveda-vaultwarden-sqlite** (personal, Python): Chain of Responsibility — El método tiene 13 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-bundle** (personal, Python): Chain of Responsibility — El método tiene 11 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-comunidad-discourse** (personal, Python): Extract Class — El código medido tiene 402 líneas y 22 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-cotizaciones-supabase-odoo** (personal, TypeScript/Node): Extract Class — El código medido tiene 377 líneas y 5 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-diagramas-drawio** (personal, Python): Extract Class — El código medido tiene 402 líneas y 22 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-distribuidora-odoo** (personal, Python): Builder — El método tiene 8 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-distribuidora-y-mantenciones** (personal, TypeScript/Node): Extract Class — El código medido tiene 377 líneas y 5 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-encuestas-limesurvey-mariadb** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-enlaces-shlink-supabase** (personal, Python): Chain of Responsibility — El método tiene 15 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-eventos-pretix-supabase** (personal, Python): Chain of Responsibility — El método tiene 11 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-finanzas-actual-budget** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-firmas-docuseal-supabase** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-flujos-node-red** (personal, TypeScript/Node): Decorator — La lógica de negocio mezcla 2 tipos de preocupación transversal (logging, metricas): conviene un Decorator/Pipeline que los saque del métod… — plan individual: pendiente
+- **hefesto-formularios-formbricks** (personal, TypeScript/Node): Extract Class — El código medido tiene 571 líneas y 0 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-hermes** (personal, Python): Command — El método tiene 73 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-ideas-fider-supabase** (personal, Python): Chain of Responsibility — El método tiene 15 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-inventario-homebox-supabase** (personal, Python): Chain of Responsibility — El método tiene 14 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-laravel-acceso** (personal, PHP): Command — El método tiene 74 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-laravel-arcop-panel** (personal, PHP): Strategy — El condicional evalúa 4 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **hefesto-laravel-candados** (personal, PHP): Builder — El método tiene 7 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-laravel-centinela** (personal, PHP): Strategy — El condicional evalúa 6 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **hefesto-laravel-mfa** (personal, PHP): Command — El método tiene 54 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-laravel-onboarding** (personal, PHP): Command — El método tiene 81 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-laravel-panel-base** (personal, PHP): Strategy — El condicional evalúa 4 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **hefesto-laravel-shared** (personal, PHP): Command — El método tiene 61 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-laravel-ui** (personal, PHP): Command — El método tiene 104 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-lead-finder** (personal, Python): Command (muestra 5000/7753) — El método tiene 72 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-mantenciones-odoo** (personal, Python): Builder — El método tiene 8 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-metricas-umami-supabase** (personal, Python): Extract Class — El código medido tiene 402 líneas y 22 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-notas-memos-supabase** (personal, Python): Chain of Responsibility — El método tiene 15 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-observabilidad-signoz** (personal, Python): Command — El método tiene 54 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-portal** (personal, PHP): Command — El método tiene 58 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-pos** (personal, TypeScript/Node): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-pos-source** (personal, TypeScript/Node): Extract Class — El código medido tiene 377 líneas y 5 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-probanza** (personal, TypeScript/Node): Command — El método tiene 97 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-publicaciones-ghost-mysql** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-radar-freshrss-supabase** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-reservas-supabase-odoo** (personal, TypeScript/Node): Extract Class — El código medido tiene 377 líneas y 5 métodos: conviene dividirlo en clases especializadas (Extract Class). — plan individual: pendiente
+- **hefesto-reuniones-rallly-supabase** (personal, Python): Chain of Responsibility — El método tiene 15 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **hefesto-scaffold** (personal, PHP): Strategy — El condicional evalúa 3 ramas: con 3 o más conviene Strategy/State (polimorfismo) en vez de un switch que crece con cada caso nuevo. — plan individual: pendiente
+- **hefesto-secretos-privatebin-supabase** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-soporte-supabase-odoo** (personal, TypeScript/Node): Command — El método tiene 51 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-studio-docker** (personal, TypeScript/Node): Builder — El método tiene 9 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-suscripciones-wallos-sqlite** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-taller-odoo** (personal, Python): Command — El método tiene 162 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-taller-v2.1-supabase-odoo** (personal, TypeScript/Node): Builder — El método tiene 11 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-tareas-vikunja-supabase** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-tiempo-kimai-mariadb** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-transferencias-gokapi-sqlite** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-utilidades-it-tools** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-vault-onedrive-api-2fa-v3** (personal, Python): Command — El método tiene 94 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **hefesto-vigilancia-changedetection** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **hefesto-wiki-bookstack-mariadb** (personal, Python): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **l2farm** (personal, Python): Facade — La clase referencia 6 dependencias distintas: conviene una Facade para dar una entrada única y esconder el grafo de collaborators. — plan individual: pendiente
+- **notion-obsidian** (personal, Python): Chain of Responsibility — El método tiene 16 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+- **paginaweb-graneros** (personal, PHP): Command — El método tiene 68 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **portafolio** (personal, TypeScript/Node): Command — El método tiene 166 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **recordatorios** (personal, Python): Command — El método tiene 58 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **recordatorios-mvp** (personal, TypeScript/Node): Builder — El método tiene 6 argumentos: conviene un DTO/Parameter Object para que la firma deje de crecer. — plan individual: pendiente
+- **sav-recuperacion-20261020** (personal, PHP): Command — El método tiene 74 líneas: conviene extraer y encapsular la operación (Extract Method / Command). — plan individual: pendiente
+- **spaudit-corregido** (personal, Python): Chain of Responsibility — El método tiene 11 ramas de decisión: conviene reemplazar los condicionales por polimorfismo (handlers o cadena de responsabilidad). — plan individual: pendiente
+
+## Sugerencias (conveniente = no; NO son trabajo pendiente)
+
+- plataforma-graneros: Strategy — El condicional evalúa solo 2 ramas: no conviene un patrón, un if basta y el switch es más legible que una jerarquía de clases.

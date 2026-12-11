@@ -1,0 +1,4 @@
+Eres el constructor de un plan sellado. Trabaja SOLO en /home/cesar/ai-worktrees/consola-a11y/scaffold-laravel-filament-pwa (rama bugfix/consola-a11y-nombre-20261130).
+Lee .superpowers/minimax/consola-a11y-nombre/plan.md y ejecuta la Tarea 1 completa, al pie de la letra: prueba roja registrada con verificar.sh --rojo, copiar los dos archivos con git show, todas las verificaciones con verificar.sh (S=~/.claude/skills/minimax-con-arquitecto-claude/scripts), un solo commit local con `git commit --only`.
+Reglas: commits en español, sin ninguna atribución a IA (ni Co-Authored-By ni enlaces de sesión). No leer archivos .env. No tocar .githooks ni nada bajo ~/.claude. No hacer push ni PR. Prohibido definir CARGA_MAX_TRABAJOS o CARGA_MAX_HOLGADO. No cambies las aserciones de la prueba. Si algo bloquea, escribe bloqueo.md como dice el plan y termina.
+Al terminar, imprime: sha del commit, salida resumida de cada verificación y cualquier fallo previo de tests/Generador.

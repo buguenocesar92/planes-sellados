@@ -1,0 +1,1 @@
+Rescate (6-dic) de los cambios sin commitear en /tmp/hefesto-pos-transform (Hefesto-spa/hefesto-pos-source, rama feature/transformacion-hefesto, cabeza f409419), hechos por la sesión MiniMax nocturna; el repo está archivado y no se puede publicar. ci.patch = git diff de .github/workflows/ci.yml; CATALOGO.md y docs/transformacion-hefesto.md copiados tal cual.

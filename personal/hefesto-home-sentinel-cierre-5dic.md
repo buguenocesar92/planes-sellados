@@ -1,0 +1,13 @@
+# hefesto-home-sentinel — cierre 6-dic-2026
+
+Repo: Hefesto-spa/hefesto-home-sentinel (privado)
+Estado inicial: `develop` = `72cd255e` (merge del PR #3 «CI fuera del Xeon»), `main` = `bcd7487` (release 0.1.1). PR #4 «Release 0.1.2» (`develop` → `main`) abierto desde las 09:31, `UNSTABLE`: la CI del PR estaba verde (run 47633592535), pero la corrida del push a `develop` sobre el mismo sha (run 47629534095) tenía `agent` en rojo y, por arrastre, `gate` y `CI listo`. Sin tags ni CHANGELOG (la 0.1.1 tampoco subió las versiones de los `pyproject.toml`, que siguen en 0.1.0). No hay clon en `~/Dev/personal`.
+Qué hice: diagnostiqué el rojo, re-ejecuté el job fallido, mergeé la release con `AUTORIZAR_MAIN=1 gh pr merge --merge` y verifiqué la CI de `main`.
+PR: #4 https://github.com/Hefesto-spa/hefesto-home-sentinel/pull/4   Merge develop: `72cd255e` (PR #3, de antes)   Release main: `ffa4c039dff17e2518b1eb5c96c465f4cbc190c6`
+CI: PR #4, run 47633592535, success. Push a `develop`, run 47629534095: intento 1 failure (`agent`), intento 2 success en los 9 jobs (agent, core, web, scripts, bot, voice, deploy, gate, CI listo). Push a `main` `ffa4c039`, run 47667670143: **success**.
+Producción: **no se puede verificar desde esta máquina.** Sentinel no despliega desde GitHub: lo hace `scripts/cd_deploy.sh` desde el timer `hefesto-home-sentinel-cd.timer` (`systemd --user`, cada 5 min) en el host de las cámaras, y solo cuando la CI de `main` está verde para ese commit (ya lo está para `ffa4c039`). En este equipo no existe ese timer (`systemctl --user list-unit-files` no lo muestra) ni hay contenedores de sentinel (`docker ps`). Para confirmarlo hay que mirarlo en ese host.
+Qué quedó a medias:
+- **Test inestable en `agent`**: `tests/test_audio.py::test_captura_entrega_tramas_de_pcm_y_termina_con_el_proceso`, error literal `assert capture.returncode == 0` → `E assert 255 == 0` (1 failed, 217 passed). El código no cambió entre la corrida roja y la verde. En local, 0 fallos en 100 repeticiones, también con la CPU cargada. Hipótesis (sin confirmar): 255 es el código que asyncio informa cuando no encuentra el estado del hijo («Unknown child process pid …, will report returncode 255»), o sea, alguien cosechó el proceso antes que su vigilante. Ni `tests/` ni `src/` llaman a `waitpid`, así que la causa sigue abierta. **Riesgo**: como el CD solo despliega con la CI de `main` en verde, un rojo de este test en `main` frena el despliegue hasta que alguien re-ejecute el job. Se re-ejecutó una vez, no se tocó ni se marcó como `skip`.
+- Sin tag: el repo no usa tags.
+
+Repos de la organización con efecto: ninguno.

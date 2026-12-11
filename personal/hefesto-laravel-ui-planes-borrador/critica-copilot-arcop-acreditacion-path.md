@@ -1,0 +1,13 @@
+1. **Tarea 2 no demuestra propiedad del archivo.** `esLegitima()` solo comprueba que la ruta tenga forma `acreditaciones/<nombre>`; una ruta válida, única y que apunte a un archivo ajeno pasa la guardia si la fila propietaria ya no existe o nunca estuvo en la BD. Añade una señal de procedencia verificable ligada al titular/solicitud —o falla de forma cerrada para las filas históricas sin ella— y deja explícito que la comprobación de colisiones no acredita propiedad.
+
+2. **La “segunda guardia” de Tarea 1 no protege el módulo ni otras entradas.** `rutaDeAcreditacion()` vive en `CreateSolicitud`; una importación u otro llamador de `Solicitudes::registrar()` puede saltársela. Mueve la validación al servicio compartido en un plan de ese repo, o limita el criterio y el texto del plan a la ruta Filament y registra explícitamente el riesgo restante.
+
+3. **La limpieza propuesta puede dejar archivos huérfanos o borrar uno aún referenciado.** El verificador se ejecuta antes del `try` actual; si lanza una excepción, no se limpia la subida. Además, borrar ante cualquier `Throwable` de `registrar()` asume que nunca hubo escritura confirmada. Envuelve todo el flujo posterior a la subida y borra solo tras confirmar que no quedó una fila persistida que la referencie; verifica también el resultado de `delete()` y añade pruebas para esos fallos.
+
+4. **Las pruebas de Tarea 2 no cubren el contrato de las cuatro columnas.** Solo ejercitan explícitamente colisiones de `acreditacion_path` de solicitudes y `evidencia_path` de consentimientos; podrían pasar si se omiten `respuesta_path` o `acreditacion_path` de consentimientos. Añade casos para cada columna como origen y destino, y prueba que la acción real conserva archivo y estado. El caso “documento propio” solo verifica la lista vacía con una ruta no almacenada; usa una subida real y ejecuta «Suprimir».
+
+5. **La alerta puede revelar IDs de otro sistema.** El plan admite que la lista de sospechas incluya filas de otros `sistema` y pide mostrar sus IDs. Mantén esas filas en la detección de colisiones, pero no expongas sus identificadores al funcionario: muestra un aviso genérico o solo los IDs del sistema actual.
+
+6. **La verificación no es reproducible tal como está escrita.** `$S` no se define; tampoco se especifica cómo comprobar que `verificar.sh`, `carga-segura`, `red-team-fuzzer` y `universal-pattern-detector` existen. Define la ruta de `S` y los prerrequisitos/comandos exactos, y no registres un escáner no disponible como “sin hallazgos”. La tilde de `‘~/bin/carga-segura …’` está entre comillas en el argumento: documenta que el script la expande o pasa una ruta ya resuelta.
+
+CRITICA: OBJECIONES

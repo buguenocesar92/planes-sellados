@@ -1,0 +1,117 @@
+# Auditoría Hefesto, índice por severidad (1-dic-2026)
+
+Solo lectura, sin ejecutar código ni tests. Un informe por repo en esta carpeta (`auditoria-hefesto-<repo>-20261201.md`), 39 repos.
+Totales: 0 críticas, 8 altas, 99 medias, 145 bajas. Las bajas están en cada informe.
+`ordenia-docker-coolify-supabase` es el mismo repo que `ordenia` (mismos hallazgos, contados una vez).
+Tablero de medias por dueño: `auditoria-hefesto-medias-tablero-20261201.md`.
+
+## ALTA
+- hefesto-anonimizador · AN-01 Los nombres y direcciones que el detector no ve llegan en claro a Anthropic (recall ciego de persona 0,65)
+- hefesto-laravel-candados · H-01 NingunResourceSinAutorizacion: una policy sin `update`/`delete` pasa el candado y Filament concede
+- hefesto-laravel-candados · H-02 SeedersSinCredencialesEnProduccion: solo reconoce `Hash::make(` y cualquier mención de `environment('production')`
+- hefesto-laravel-candados · H-03 NadieEmiteCookieDeRecordar: no ve `Auth::login($u, true)`, `attempt([...], …)` ni `attempt($this->only(...), …)`
+- hefesto-pos · POS-01 Un solo token compartido sin identidad ni roles: cualquiera con acceso a la caja anula, descuenta, retira efectivo y sube límites de crédito sin rastro de quién
+- hefesto-pos · POS-02 Todo el negocio vive en una sola fila JSON que se lee, clona, serializa y transmite completa en cada operación
+- infra-contabo · IC-01 Respaldos apagados en producción con el portal y los MVP con datos personales en marcha
+- infra-contabo · IC-02 `rotar-vpn.sh` administra el VPS de Hefesto a través del VPS municipal y deja la PSK en su /tmp
+
+## MEDIA
+- arcop-open-gen-auditor-sistema-completo · CA-1 El receptor del puente ARCOP rechaza todos los eventos legítimos: el cuerpo crudo nunca llega a la verificación de firma
+- arcop-open-gen-auditor-sistema-completo · CA-2 Gen-Auditor registra como evidencia del consentimiento la IP y el user-agent del operador (y del proxy), no los del titular
+- arcop-open-gen-auditor-sistema-completo · CA-3 La pausa de un plan de remediación acepta cualquier `approved_by` que mande el cliente, incluido uno mismo
+- arcop-open-gen-auditor-sistema-completo · CA-7 Los diálogos de Gen-Auditor no atrapan el foco ni cierran con Esc
+- arcop-open-gen-auditor-sistema-completo · CA-8 Indicador de foco con contraste insuficiente y texto de 9–10 px
+- calify-fit · CF-1 CSP de producción con `script-src 'unsafe-inline'`; el arreglo existe en una rama sin fusionar
+- calify-fit · CF-2 El despliegue en contenedor Nginx sale sin CSP ni HSTS y con otra Permissions-Policy
+- calify-fit · CF-3 Las fotos de comida se envían a la API con sus metadatos EXIF (posible GPS) sin limpiar
+- calify-fit · CF-6 La contraseña del álbum de fotos no tiene etiqueta accesible
+- calify-fit · CF-7 LCP móvil sobre el objetivo: toda la app (incluido Recharts) se carga y renderiza en el cliente antes de pintar
+- calify-fit-api · API-1 El código MFA del panel se puede adivinar sin tope total: 5 intentos/minuto indefinidamente y el código no se invalida tras fallar
+- configsync · CS-1 Un `pull` instala código ejecutable del otro equipo sin revisión: comprometer el notebook da ejecución persistente en el Xeon
+- cumplimiento-abierto · CA-1 Triggers de Postgres resuelven tablas sin esquema: una tabla temporal del rol de aplicación los engaña
+- cumplimiento-abierto · CA-2 La sala limpia deja `.git` del repo escribible: el constructor puede ejecutar código fuera de la caja
+- cumplimiento-abierto · CA-3 La caja monta rw el estado del arquitecto: el constructor puede reescribir el plan sellado y la base
+- cumplimiento-abierto · CA-4 `actor` y `objeto` de la bitácora inmutable admiten RUT y nombres: datos personales imborrables
+- hefesto-anonimizador · AN-02 `/embeber` solo rechaza RUT, correo y teléfono: nombres y direcciones en crudo se vectorizan
+- hefesto-anonimizador · AN-03 `/embeber` y `/anonimizar` comparten el mismo pool de hilos sin prioridad: una ráfaga de lotes de embeddings deja sin servicio la anonimización
+- hefesto-arcop-open-gen-auditor · HA-1 Cualquier `owner`/`security` cierra un hallazgo como «resuelto» con un clic, sin re-escaneo ni segunda persona
+- hefesto-arcop-open-gen-auditor · HA-2 Consentimiento con IP y user-agent del operador como evidencia del titular
+- hefesto-cotizador · COT-1 El tope por IP del cotizador no limita a IPv6 y el tope global se agota antes de Turnstile
+- hefesto-cotizador · COT-2 La ruta pública del cotizador no queda publicada en ningún modelo de despliegue
+- hefesto-laravel-acceso · ACC-01 El tope de intentos de contraseña se comprueba antes y se cuenta después: peticiones concurrentes lo atraviesan
+- hefesto-laravel-acceso · ACC-02 `eximir_tokens_api` exime del segundo factor a CUALQUIER token personal de Sanctum, incluido el de alcance total `*`
+- hefesto-laravel-acceso · ACC-03 Con el segundo factor apagado, la pantalla MARCA la sesión como verificada: al volver a encenderlo esas sesiones siguen sin segundo factor
+- hefesto-laravel-arcop-panel · ARCOP-01 Un solo funcionario puede fabricar una solicitud de acceso o supresión para cualquier vecino y ejecutarla (copia completa o borrado) sin segunda persona ni resolución previa
+- hefesto-laravel-candados · H-04 ProxiesDeConfianza: se comprueba el valor de `testing`, no el de producción; y no ve comodines equivalentes
+- hefesto-laravel-candados · H-05 ErroresNoSalenDelPais: bendice una lista negra de `sentry.io`; otro destino extranjero o un punto final pasan
+- hefesto-laravel-candados · H-06 HigieneDeLaEtapaDeAssets: el flag se busca en la línea, no en lo que ejecuta la shell
+- hefesto-laravel-candados · H-07 PwaSinRestosDelScaffold: el service worker del scaffold, registrado, pasa en verde
+- hefesto-laravel-candados · H-08 CookieDeRecordarInerte: «ninguna ruta» se prueba en tres; la de acceso con otro nombre se omite
+- hefesto-laravel-centinela · C-1 Una falla al escribir la señal convierte la respuesta en 500
+- hefesto-laravel-centinela · C-2 Captador Livewire global, sin acotar al panel ni throttle
+- hefesto-laravel-centinela · C-3 `usuario_id` incrustado en avisos que no caducan
+- hefesto-laravel-mfa · MFA-01 El tope diario bloquea también el código de rescate y los de recuperación: un atacante con la contraseña deja fuera a la víctima 24 h sin salida
+- hefesto-laravel-mfa · MFA-02 `eximir_tokens_personales` trata un token Sanctum con `abilities = []` como «permisos mínimos» y lo exime del segundo factor
+- hefesto-laravel-onboarding · M-1 `pre_action_selector` sin restricción: quien edita pasos hace que el tour pulse cualquier botón en el navegador de otros
+- hefesto-laravel-panel-base · P1 Texto secundario con contraste insuficiente en modo oscuro (3,7:1)
+- hefesto-laravel-panel-base · P2 Palabras de estado «bien» y «lento» bajo 4,5:1 en modo claro
+- hefesto-laravel-shared · H1 `RutHelper` acepta ceros a la izquierda: el mismo RUT tiene varias formas «canónicas»
+- hefesto-laravel-shared · H2 `RutValido` valida una cadena con basura arbitraria si el RUT va dentro
+- hefesto-laravel-shared · H3 `SsoClaims::rutDeClaims` toma el RUT de `preferred_username` (u otro atributo editable)
+- hefesto-laravel-shared · H4 Bitácora: `titular_type` (y `created_at`) quedan reescribibles bajo el trigger de inmutabilidad
+- hefesto-laravel-shared · H5 `ip_hash` es SHA-256 sin sal de la IP: la IP en claro con otra ropa, en filas vivas
+- hefesto-laravel-ui · A1 El error de `rut-input` y `date-input` queda en 4,17:1 en oscuro (sin fondo propio)
+- hefesto-laravel-ui · A2 `rating`: la estrella llena y la vacía solo se distinguen por el tono (1,01 a 1,76:1)
+- hefesto-laravel-ui · A3 `segmented` (y `selector-tema`): la opción elegida difiere menos de 3:1 de las demás
+- hefesto-laravel-ui · A4 `otp-input` (pantalla de MFA) no tiene etiqueta de grupo, ni error, ni `aria-invalid`
+- hefesto-laravel-ui · S3 ARCOP: `acreditacion_path` acepta una ruta inyectada y la supresión borra después ese archivo ajeno
+- hefesto-lead-finder · LF-01 Derecho de supresión no implementable: el «borrado» de un negocio es lógico y conserva los datos personales
+- hefesto-lead-finder · LF-02 Parseo HTML de hasta 5 MB dentro del bucle de eventos del crawler
+- hefesto-portal · A1 Pantalla del segundo factor (`/verificar-mfa`) fuera del sistema accesible del resto
+- hefesto-portal · A2 Contorno de los campos del formulario de contacto por debajo de 3:1
+- hefesto-portal · A3 La app del cliente (Inertia) no mueve el foco ni anuncia el cambio de página
+- hefesto-portal · R1 La pregunta al asistente retiene un worker de Octane hasta 23 s
+- hefesto-pos · POS-03 Datos personales de clientes y proveedores en claro y entregados completos en cada carga
+- hefesto-pos · POS-04 El barrido y el primer intento de sync con Odoo reescriben el blob y provocan 409 al cajero
+- hefesto-pos · POS-07 Accesibilidad: contraste insuficiente y textos de 8–10 px en casi toda la interfaz
+- hefesto-pos · POS-08 Accesibilidad: foco poco visible, modales sin trampa de foco y botones de icono sin nombre
+- hefesto-registro · R1 Sin RLS: `portal_reader` lee las filas de TODOS los tenants; el aislamiento depende solo del portal
+- hefesto-registro · R2 RUT, correo, teléfono y razón social en texto plano en la base y en sus respaldos
+- hefesto-scaffold · S1 La frontera VPN del backoffice solo cubre las rutas de Filament; Livewire, `/verificar-mfa`, `/api/onboarding/*` y la consola Inertia quedan alcanzables fuera de la VPN
+- hefesto-scaffold · S2 El OTP del segundo factor se puede forzar por fuerza bruta sin límite total: 5 intentos/min sostenidos y el código no se invalida al fallar
+- hefesto-scaffold · S3 RLS del preset `mvp-supabase`: quien sale de una organización sigue leyendo y borrando los registros que creó en ella
+- hefesto-scaffold · A11Y-1 El aviso «urgente» del escritorio no se ve ni se lee: solo color, y el color no se pinta
+- hefesto-scaffold · A11Y-3 MFA: el error del código no se asocia al campo ni se anuncia
+- hefesto-scaffold · PERF-1 El escritorio desvanece las tarjetas desde opacidad 0 por CSS, justo lo que el JS evitó por LCP
+- hefesto-scaffold · PERF-2 Correo de MFA y de restablecimiento se envían dentro de la petición (SMTP síncrono)
+- hefesto-scaffold · PERF-3 La portada Astro serializa el catálogo completo en las props de una isla `client:load`
+- hefesto-signudoc · SIG-01 Una llave de tenant filtrada se auto-rota y deja al dueño legítimo fuera (toma del tenant) [propio]
+- hefesto-signudoc · SIG-02 La "evidencia" hashea lo que hay hoy en el almacenamiento, no lo que se firmó [propio]
+- hefesto-signudoc · SIG-03 Foco casi invisible en los campos de la página pública de firma (upstream)
+- hefesto-studio-docker · HSD-01 Límite de peticiones y bitácora dependen de un XFF cuya confianza no está fijada
+- hefesto-studio-docker · HSD-02 HTML y URLs del CMS se publican sin sanear, con CSP que permite script en línea
+- hefesto-studio-docker · HSD-03 Formulario público de cotización guarda PII arbitraria sin anti-bot, verificación ni plazo de conservación
+- hefesto-studio-docker · HSD-04 Servidor estático sin caché, sin compresión y leyendo archivos enteros a memoria
+- infra-contabo · IC-03 `restaurar-vpn.sh` pasa la PSK por argv a un `sudo` (queda en el log de sudo y en /proc)
+- infra-contabo · IC-04 El 443 "solo Cloudflare" se salta desde cualquier cuenta de Cloudflare (sin Authenticated Origin Pulls)
+- infra-contabo · IC-05 El token de R2 de los respaldos puede borrar: root comprometido en Contabo destruye también las copias
+- ordenia · ORD-01 Sin límite de uso en endpoints autenticados que consumen IA/recursos, con registro abierto
+- ordenia · ORD-02 Login por server action: el límite por IP de Supabase Auth ve la IP del servidor, no la del atacante
+- ordenia · ORD-03 Datos personales sensibles en claro, sin supresión al borrar la cuenta (Ley 21.719)
+- ordenia · ORD-04 Contraste insuficiente generalizado e indicador de foco por debajo de 3:1
+- ordenia · ORD-05 Modales sin trampa de foco ni foco inicial; el de revisión y el de reclasificar no cierran con Esc
+- patron-oportuno · PO-01 El CD instala dependencias transitivas sin fijar ni hashes: lo desplegado no es lo que probó el CI
+- portafolio · F1 El HTML del CMS se inyecta sin sanear en la página del caso y el JSON-LD permite salir del `<script>`
+- portafolio-backend · B1 Emitir y revocar tokens de la Headless API solo exige el permiso de LECTURA de usuarios
+- portafolio-backend · B2 El OTP por correo de 6 dígitos se puede probar a ritmo constante sin bloqueo progresivo
+- recordatorios · R-01 Borrado masivo de usuarios no aplica la policy por registro: un rol delegado puede borrar a un super_admin (o a sí mismo)
+- recordatorios · R-02 OTP del segundo factor: el código no se invalida tras fallos y el límite es de ventana fija de 60 s
+- recordatorios-mvp · M-01 Fijación de vínculo de Telegram: un tercero hace que el bot oficial le escriba a la víctima con texto suyo, y desconecta los avisos propios de la víctima
+- spaudit-corregido · SP-1 El repo identifica al cliente y reproduce su manual interno, aunque el `.gitignore` dice que eso es confidencial
+- storage-onedrive-docker-2fa · ST-1 Contenedor con `SYS_ADMIN` + `apparmor:unconfined` que corre como root desde la imagen `rclone/rclone:latest`
+- xeon-rc-orchestrator · XRC-1 El aviso de traspaso de cuenta manda a Telegram el email y las rutas absolutas de sesiones de cualquier entidad
+- xeon-rc-orchestrator · XRC-2 El traspaso teclea `/remote-control` en todos los paneles `claude` del host, sin filtrar por raíz ni entidad
+- ytm-curator-d · YT-1 loguru con `diagnose=True` vuelca valores de variables en las trazas: riesgo de filtrar cookies de Google o la clave del LLM a los logs
+- infra-contabo · IC-08 Las alertas de seguridad de producción no salen del servidor
+- infra-contabo · IC-09 n8n puede borrar sin intervención humana los respaldos de un tenant, y el filtro «solo tenants» deja pasar ids sin configuración local
+- infra-contabo · IC-10 Runner permanente de GitHub en las islas `portal` y `control` (las que tienen datos personales)

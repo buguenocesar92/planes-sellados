@@ -1,0 +1,6 @@
+1. `src/services/photoVault.ts:16-25` y `tests/photo-vault-kdf.test.ts:98-106`: `unlock()` no limpia `this.key` antes de validar los parámetros. Si el álbum ya estaba desbloqueado y se corrompe `calify:photos-kdf-iterations`, lanza el error pero permanece desbloqueado, incumpliendo “el álbum queda bloqueado”. Además, el test solo usa un `PhotoVault` nuevo y no detecta este caso ni verifica que no se derive la clave. Corrección exacta: poner `this.key=null;` al inicio de `unlock()`, y ampliar el test para desbloquear primero el mismo vault, modificar el parámetro, espiar `crypto.subtle.deriveKey`, comprobar que no se llama y que `isUnlocked()` queda en `false`.
+
+VEREDICTO: CAMBIOS
+1. `src/services/photoVault.ts:16-25` y `tests/photo-vault-kdf.test.ts:98-106`: `unlock()` no limpia `this.key` antes de validar los parámetros. Si el álbum ya estaba desbloqueado y se corrompe `calify:photos-kdf-iterations`, lanza el error pero permanece desbloqueado, incumpliendo “el álbum queda bloqueado”. Además, el test solo usa un `PhotoVault` nuevo y no detecta este caso ni verifica que no se derive la clave. Corrección exacta: poner `this.key=null;` al inicio de `unlock()`, y ampliar el test para desbloquear primero el mismo vault, modificar el parámetro, espiar `crypto.subtle.deriveKey`, comprobar que no se llama y que `isUnlocked()` queda en `false`.
+
+VEREDICTO: CAMBIOS

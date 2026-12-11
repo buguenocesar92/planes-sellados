@@ -1,0 +1,22 @@
+# seguridad-graneros: apk-mfa-token (A-1, bypass del 2FA de terreno), aprobado el 23-nov-2026
+
+- **Bug:** al encender `segundo-factor-de-terreno` (20:01), los tokens emitidos antes siguieron usando la API de terreno sin el segundo factor. Afectaba pánico, GPS, fotos, cierre de turno, audio y `/broadcasting/auth`. Los tokens duran 30 días.
+  - Había un solo token en ese caso; dev-b4 lo revocó con autorización de César.
+- **Arreglo:** PR #303 → develop, rama `bugfix/claude-apk-mfa-token-20261123`.
+  - Columna `segundo_factor_en` en `personal_access_tokens`.
+  - Middleware `ExigirSegundoFactorDeTerreno`: responde 401 `mfa_requerido` y un test de cobertura revisa todas las rutas.
+  - Guardas de versión al encender un interruptor: el 2FA pide 10307 y teléfono identificado pide 10308.
+  - Al encender: revoca los tokens sin marca, corta los sockets y lo deja en activity_log.
+  - Evento `InterruptorCambiado`, para el listener de dev-c9.
+  - El 426 dice qué falta.
+  - App: ante `mfa_requerido` no pierde la cola ni el pánico.
+- **Desvío del plan:** el estado del interruptor queda en caché 60 s y se borra cada vez que se cambia.
+- **Al desplegar:** trae una migración aditiva, así que va con `APLICAR_MIGRACIONES=true`. El SQL está en el CHANGELOG.
+  - La parte de la app llega a los teléfonos recién con la APK 1.3.8. César decidió no publicarla hoy.
+- **Proceso:**
+  - Plan sellado por Claude, sin la crítica de DeepSeek porque no tenía saldo.
+  - Construyó Fable 5.2.
+  - Primero bloqueó un comando de Pint del plan, que no corría en un worktree. Lo corregí y volví a sellar.
+  - Aprobó Claude en la ronda 2.
+- **Verificado:** suite Pest completa, JS, PHPStan nivel 8, tsc, Pint y escáneres.
+- **En producción hoy (operación):** apagué `exigir-telefono-identificado` a las 20:14 con autorización de César, porque toda la flota recibía 426. Quedó en activity_log #150 con origen consola. Motivo: la APK 1.3.7 no envía el identificador de instalación.

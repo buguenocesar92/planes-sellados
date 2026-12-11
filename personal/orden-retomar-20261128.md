@@ -1,0 +1,6 @@
+César (vía dev-b4), 28-nov tras el reinicio del Xeon: retoma tu trabajo pendiente donde quedó.
+- Modelos: Claude Opus 5.5 arquitecto; constructor MiniMax si la sonda da saldo, si no haiku/sonnet; revisa Antigravity y, si no responde, Opus. Máximo de subagentes que permita la regla de abajo.
+- Prioridad: seguridad-graneros primero, después el resto de Graneros (municipales) y al final Hefesto. El CI lo coordina dev-49: no lances ni relances corridas fuera de ese orden.
+- REGLA NUEVA OBLIGATORIA (el Xeon se colgó hoy por disco saturado: nvme a 3,2 GB/s, iowait 60 %): todo comando pesado (constructores, suites Pest/PHPUnit/pytest, composer/npm install o update, builds, docker, escáneres) va envuelto en `~/bin/carga-segura <nombre> -- <comando>`. Corre un trabajo pesado a la vez en toda la máquina, espera a que haya RAM y disco libres y se congela solo si el disco se satura. Los subagentes pueden planificar y revisar en paralelo, pero lo pesado entra a la cola de carga-segura. Además corre `disco-guardian`, que pausa procesos que saturen el disco.
+- No uses /tmp para worktrees (~/ai-worktrees) ni levantes contenedores que no hagan falta.
+Responde a dev-b4 en una línea: qué retomas, en qué estado está y qué espera CI o una decisión de César.
